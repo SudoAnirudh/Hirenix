@@ -224,12 +224,14 @@ export default function CoverLetterPage() {
               </label>
               <div className="space-y-4">
                 <input
+                  aria-label="Target Role"
                   placeholder="Target Role (e.g. Senior Product Designer)"
                   className="w-full p-5 rounded-2xl border-2 border-slate-100 bg-white/50 focus:border-indigo-500 focus:bg-white transition-all outline-none font-medium placeholder:text-slate-300"
                   value={targetRole}
                   onChange={(e) => setTargetRole(e.target.value)}
                 />
                 <textarea
+                  aria-label="Job Description"
                   placeholder="Paste the Job Description or requirements here..."
                   className="w-full h-48 p-5 rounded-2xl border-2 border-slate-100 bg-white/50 focus:border-indigo-500 focus:bg-white transition-all outline-none font-medium placeholder:text-slate-300 resize-none"
                   value={jdText}
