@@ -1,12 +1,17 @@
 import json
 import os
-from utils.text_cleaner import extract_keywords
+import copy
+from functools import lru_cache
 
 _MATRIX_PATH = os.path.join(os.path.dirname(__file__), "../utils/role_skill_matrix.json")
 
-def _load_matrix() -> dict:
+@lru_cache(maxsize=1)
+def _load_matrix_cached() -> dict:
     with open(_MATRIX_PATH, "r") as f:
         return json.load(f)
+
+def _load_matrix() -> dict:
+    return copy.deepcopy(_load_matrix_cached())
 
 
 def detect_skill_gap(resume_text: str, target_role: str) -> dict:
@@ -27,7 +32,6 @@ def detect_skill_gap(resume_text: str, target_role: str) -> dict:
     if not role_data:
         return {"mandatory_missing": [], "competitive_missing": [], "matched_skills": []}
 
-    resume_keywords = {kw.lower() for kw in extract_keywords(resume_text)}
     resume_text_lower = resume_text.lower()
 
     def is_present(skill: str) -> bool:
