@@ -1,5 +1,6 @@
 import logging
 import uuid
+import asyncio
 from typing import Dict, Any, Optional, Literal
 from pydantic import BaseModel
 
@@ -217,12 +218,18 @@ async def get_chat_history(thread_id: str, user: Dict[str, Any] = Depends(get_cu
     full_thread_id = f"{user_id}:{thread_id}"
     db = get_supabase_admin()
     
-    res = db.table("agent_conversations") \
-        .select("*") \
-        .eq("user_id", user_id) \
-        .eq("thread_id", full_thread_id) \
-        .order("created_at", desc=False) \
+    # ⚡ Bolt: Offload synchronous DB query to a thread
+    # What: Wraps the synchronous Supabase query with asyncio.to_thread.
+    # Why: The Supabase python client is synchronous. Running it directly blocks the async event loop, increasing latency for other concurrent requests.
+    # Impact: Unblocks the event loop, enabling higher concurrency.
+    res = await asyncio.to_thread(lambda: (
+        db.table("agent_conversations")
+        .select("*")
+        .eq("user_id", user_id)
+        .eq("thread_id", full_thread_id)
+        .order("created_at", desc=False)
         .execute()
+    ))
         
     return res.data
 
@@ -233,11 +240,17 @@ async def get_pending_approvals(user: Dict[str, Any] = Depends(get_current_user)
     user_id = user["user_id"]
     db = get_supabase_admin()
     
-    res = db.table("agent_approvals") \
-        .select("*") \
-        .eq("user_id", user_id) \
-        .eq("status", "pending") \
-        .order("created_at", desc=True) \
+    # ⚡ Bolt: Offload synchronous DB query to a thread
+    # What: Wraps the synchronous Supabase query with asyncio.to_thread.
+    # Why: The Supabase python client is synchronous. Running it directly blocks the async event loop, increasing latency for other concurrent requests.
+    # Impact: Unblocks the event loop, enabling higher concurrency.
+    res = await asyncio.to_thread(lambda: (
+        db.table("agent_approvals")
+        .select("*")
+        .eq("user_id", user_id)
+        .eq("status", "pending")
+        .order("created_at", desc=True)
         .execute()
+    ))
         
     return res.data
