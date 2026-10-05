@@ -65,7 +65,7 @@
     "attr-accept": "^2.2.5",
     "available-typed-arrays": "^1.0.7",
     "axe-core": "^4.11.1",
-    "axios": "^1.13.5",
+    "axios": "^1.20.0",
     "axobject-query": "^4.1.0",
     "babel-plugin-react-compiler": "^1.0.0",
     "bail": "^2.0.2",
