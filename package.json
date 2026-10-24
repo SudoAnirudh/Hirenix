@@ -296,7 +296,7 @@
     "lru-cache": "^5.1.1",
     "lucide-react": "^0.575.0",
     "magic-string": "^0.30.21",
-    "markdown-it": "^14.1.1",
+    "markdown-it": "^14.3.3",
     "math-intrinsics": "^1.1.0",
     "mdast-util-from-markdown": "^2.0.3",
     "mdast-util-mdx-expression": "^2.0.1",
