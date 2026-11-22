@@ -9,7 +9,16 @@ import {
   signInAnonymously,
 } from "@/lib/auth";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Brain, Loader2, Lock, Mail, User } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Brain,
+  Loader2,
+  Lock,
+  Mail,
+  User,
+  Sparkles,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import LoadingScreen from "@/components/ui/LoadingScreen";
 
@@ -265,51 +274,19 @@ export default function LoginPage() {
             <div className="flex-grow border-t border-border"></div>
           </div>
 
-          {!showGuestNameInput ? (
-            <Button
-              id="login-guest"
-              type="button"
-              variant="outline"
-              onClick={() => setShowGuestNameInput(true)}
-              disabled={loading || guestLoading}
-              className="w-full py-2.5 text-xs font-semibold"
-            >
-              Continue as Guest Demo
-            </Button>
-          ) : (
-            <div className="space-y-2">
-              <input
-                type="text"
-                placeholder="Guest Name (Optional)"
-                value={guestName}
-                onChange={(e) => setGuestName(e.target.value)}
-                className="w-full px-3 py-2 bg-muted/40 border border-border rounded-lg text-xs font-mono focus:outline-none focus:border-primary"
-                autoFocus
-              />
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowGuestNameInput(false)}
-                  className="w-1/3"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  id="login-guest-confirm"
-                  type="button"
-                  size="sm"
-                  onClick={() => handleGuestSignIn(guestName)}
-                  isLoading={guestLoading}
-                  disabled={guestLoading}
-                  className="flex-1"
-                >
-                  Confirm Guest Login
-                </Button>
-              </div>
-            </div>
-          )}
+          <Button
+            id="login-demo"
+            type="button"
+            variant="outline"
+            onClick={() => handleGuestSignIn("Demo Candidate")}
+            disabled={loading || guestLoading}
+            className="w-full py-2.5 text-xs font-bold border-primary/40 hover:bg-primary/5 text-primary"
+          >
+            <Sparkles size={14} className="mr-1.5" />
+            {guestLoading
+              ? "Launching Demo Session..."
+              : "Try Demo Account (1-Click Instant Access)"}
+          </Button>
 
           <p className="text-center text-xs text-muted-foreground pt-2">
             Don&apos;t have an account?{" "}

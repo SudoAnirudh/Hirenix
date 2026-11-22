@@ -81,14 +81,21 @@ export default function DashboardPage() {
   const fullName = session?.user?.user_metadata?.full_name || "Candidate";
   const plan = session?.user?.user_metadata?.plan || "free";
 
-  const resumeScore = progress?.ats_trend?.at(-1)?.score || 78;
-  const githubScore = progress?.github_trend?.at(-1)?.gpi || 82;
-  const linkedinScore = progress?.linkedin_trend?.at(-1)?.score || 74;
-  const interviewScore = progress?.interview_trend?.at(-1)?.score || 68;
+  const resumeScore = progress?.ats_trend?.at(-1)?.score || 0;
+  const githubScore = progress?.github_trend?.at(-1)?.gpi || 0;
+  const linkedinScore = progress?.linkedin_trend?.at(-1)?.score || 0;
+  const interviewScore = progress?.interview_trend?.at(-1)?.score || 0;
 
-  const overallReadiness = Math.round(
-    (resumeScore + githubScore + linkedinScore + interviewScore) / 4,
-  );
+  const validScores = [
+    resumeScore,
+    githubScore,
+    linkedinScore,
+    interviewScore,
+  ].filter((s) => s > 0);
+  const overallReadiness =
+    validScores.length > 0
+      ? Math.round(validScores.reduce((a, b) => a + b, 0) / validScores.length)
+      : 0;
 
   let nextStep = {
     label: "Run Resume ATS Diagnostic Check",
@@ -239,7 +246,9 @@ export default function DashboardPage() {
                     <span>{item.name}</span>
                   </div>
                   <div className="flex items-center gap-2 font-mono font-bold">
-                    <span className="text-foreground">{item.score}%</span>
+                    <span className="text-foreground">
+                      {item.score > 0 ? `${item.score}%` : "Not Audited"}
+                    </span>
                     <ChevronRight
                       size={12}
                       className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"

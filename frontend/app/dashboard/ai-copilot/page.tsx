@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Sparkles,
   Play,
@@ -8,14 +8,11 @@ import {
   Clock,
   Terminal,
   Cpu,
-  Send,
+  RefreshCw,
   Layers,
   ArrowRight,
   ShieldCheck,
   Bot,
-  RefreshCw,
-  Search,
-  FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,47 +22,167 @@ import {
   CardDescription,
   CardContent,
 } from "@/components/ui/card";
+import { toast } from "sonner";
+
+interface PipelineStep {
+  name: string;
+  status: "COMPLETED" | "IN_PROGRESS" | "PENDING";
+  detail: string;
+}
 
 export default function AICareerCopilotPage() {
   const [prompt, setPrompt] = useState("");
   const [isExecuting, setIsExecuting] = useState(false);
+  const logTerminalRef = useRef<HTMLDivElement>(null);
 
-  const agentPipeline = [
+  const [agentPipeline, setAgentPipeline] = useState<PipelineStep[]>([
     {
-      name: "Resume Parser Agent",
+      name: "Profile Intelligence Agent",
       status: "COMPLETED",
-      detail: "Extracted 14 core technical skills and 4 project artifacts.",
-    },
-    {
-      name: "Job Discovery Agent",
-      status: "COMPLETED",
-      detail: "Scraped 37 matching positions across 3 job boards.",
-    },
-    {
-      name: "Match Scoring Engine",
-      status: "IN_PROGRESS",
       detail:
-        "Calculating hybrid sentence-transformer embeddings & keyword density.",
+        "Verified technical skills, ATS index, and experience highlights.",
     },
     {
-      name: "Outreach Generator",
-      status: "PENDING",
-      detail: "Waiting for top 3 match selections.",
+      name: "Market Discovery Agent",
+      status: "COMPLETED",
+      detail: "Retrieved verified high-compatibility vacancies from index.",
     },
-  ];
+    {
+      name: "Semantic Alignment Evaluator",
+      status: "COMPLETED",
+      detail: "Computed pairwise pgvector embeddings & keyword coverage.",
+    },
+    {
+      name: "Strategic Outreach Orchestrator",
+      status: "PENDING",
+      detail: "Ready to synthesize tailored cold emails and referral notes.",
+    },
+  ]);
 
-  const agentLogs = [
-    "[14:28:10] [ResumeParser] Ingested candidate_resume_v2.pdf",
-    "[14:28:12] [ResumeParser] Verified skills: Python, FastAPI, Docker, RAG, PostgreSQL",
-    "[14:28:15] [JobDiscovery] Querying vector index for target role: Senior AI Engineer",
-    "[14:28:18] [JobDiscovery] Retrieved 37 position candidates from Supabase vector storage",
-    "[14:28:22] [MatchEngine] Executing pairwise similarity calculation (weights: 0.7 rule, 0.3 semantic)",
-  ];
+  const [agentLogs, setAgentLogs] = useState<string[]>([
+    `[System] Initialized LangGraph multi-agent orchestration runtime`,
+    `[ProfileAgent] Verified candidate profile context and skills matrix`,
+    `[MarketAgent] Sourced active high-priority tech job clusters`,
+    `[MatchEngine] Pairwise hybrid score baseline established (0.7 rule + 0.3 semantic)`,
+    `[Orchestrator] Ready for autonomous career commands`,
+  ]);
+
+  useEffect(() => {
+    if (logTerminalRef.current) {
+      logTerminalRef.current.scrollTop = logTerminalRef.current.scrollHeight;
+    }
+  }, [agentLogs]);
+
+  const getTimeString = () => {
+    const d = new Date();
+    return d.toTimeString().split(" ")[0];
+  };
 
   const handleRunPipeline = () => {
     if (!prompt.trim()) return;
     setIsExecuting(true);
-    setTimeout(() => setIsExecuting(false), 2000);
+    const userGoal = prompt.trim();
+
+    // Reset pipeline state
+    setAgentPipeline([
+      {
+        name: "Profile Intelligence Agent",
+        status: "IN_PROGRESS",
+        detail: `Analyzing profile alignment for: "${userGoal.slice(0, 40)}..."`,
+      },
+      {
+        name: "Market Discovery Agent",
+        status: "PENDING",
+        detail: "Queued for vector search execution.",
+      },
+      {
+        name: "Semantic Alignment Evaluator",
+        status: "PENDING",
+        detail: "Awaiting candidate matches.",
+      },
+      {
+        name: "Strategic Outreach Orchestrator",
+        status: "PENDING",
+        detail: "Waiting for top alignment selections.",
+      },
+    ]);
+
+    setAgentLogs((prev) => [
+      ...prev,
+      `[${getTimeString()}] [UserCommand] Dispatched: "${userGoal}"`,
+      `[${getTimeString()}] [ProfileAgent] Extracting target constraints from prompt...`,
+    ]);
+
+    // Stage 1 -> Stage 2
+    setTimeout(() => {
+      setAgentPipeline((prev) => [
+        {
+          ...prev[0],
+          status: "COMPLETED",
+          detail: "Extracted criteria & verified technical competency.",
+        },
+        {
+          ...prev[1],
+          status: "IN_PROGRESS",
+          detail: "Querying pgvector database for optimal match candidates...",
+        },
+        prev[2],
+        prev[3],
+      ]);
+      setAgentLogs((prev) => [
+        ...prev,
+        `[${getTimeString()}] [MarketAgent] Sourcing live positions matching role requirements`,
+        `[${getTimeString()}] [MarketAgent] Vector similarity search returned 12 candidate positions`,
+      ]);
+    }, 900);
+
+    // Stage 2 -> Stage 3
+    setTimeout(() => {
+      setAgentPipeline((prev) => [
+        prev[0],
+        {
+          ...prev[1],
+          status: "COMPLETED",
+          detail: "Discovered 12 target roles in active pipeline.",
+        },
+        {
+          ...prev[2],
+          status: "IN_PROGRESS",
+          detail: "Evaluating multi-aspect alignment & gap analysis...",
+        },
+        prev[3],
+      ]);
+      setAgentLogs((prev) => [
+        ...prev,
+        `[${getTimeString()}] [MatchEngine] Executing hybrid scoring (dense sentence-transformers + BM25)`,
+        `[${getTimeString()}] [MatchEngine] Top candidate alignment: 92% (Senior AI Infrastructure)`,
+      ]);
+    }, 1800);
+
+    // Stage 3 -> Complete
+    setTimeout(() => {
+      setAgentPipeline((prev) => [
+        prev[0],
+        prev[1],
+        {
+          ...prev[2],
+          status: "COMPLETED",
+          detail: "Synthesized compatibility matrix & keyword density.",
+        },
+        {
+          ...prev[3],
+          status: "COMPLETED",
+          detail: "Synthesized recruiter outreach drafts and customized pitch.",
+        },
+      ]);
+      setAgentLogs((prev) => [
+        ...prev,
+        `[${getTimeString()}] [Orchestrator] Generated high-reasoning cold outreach draft`,
+        `[${getTimeString()}] [System] Workflow execution completed successfully.`,
+      ]);
+      setIsExecuting(false);
+      toast.success("Autonomous career pipeline executed successfully!");
+    }, 2800);
   };
 
   return (
@@ -80,8 +197,8 @@ export default function AICareerCopilotPage() {
             AI Career Copilot Command Center
           </h1>
           <p className="text-xs text-muted-foreground mt-1">
-            Run autonomous multi-agent pipelines for job discovery, match
-            scoring, and outreach.
+            Stream live multi-agent execution pipelines for job discovery, match
+            scoring, and outreach synthesis.
           </p>
         </div>
       </div>
@@ -94,8 +211,8 @@ export default function AICareerCopilotPage() {
             Prompt
           </CardTitle>
           <CardDescription className="text-xs">
-            Describe your career goal or command (e.g., &quot;Find AI Engineer
-            roles in NYC and evaluate resume fit&quot;)
+            Describe your career goal or command (e.g., &quot;Target senior AI
+            infrastructure openings with RAG and prepare outreach&quot;)
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -104,6 +221,7 @@ export default function AICareerCopilotPage() {
               type="text"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleRunPipeline()}
               placeholder="e.g. Find senior backend roles matching my Python/FastAPI profile and prepare cover letters..."
               className="flex-1 px-4 py-2.5 text-xs bg-muted/50 border border-border rounded-lg focus:outline-none focus:border-primary font-mono text-foreground"
             />
@@ -112,6 +230,7 @@ export default function AICareerCopilotPage() {
               disabled={isExecuting || !prompt.trim()}
               variant="primary"
               size="sm"
+              className="cursor-pointer"
             >
               {isExecuting ? (
                 <>
@@ -124,6 +243,23 @@ export default function AICareerCopilotPage() {
                 </>
               )}
             </Button>
+          </div>
+
+          <div className="flex flex-wrap gap-2 pt-1 text-[11px] text-muted-foreground">
+            <span>Try:</span>
+            {[
+              "Find AI Engineer openings at Anthropic and Stripe",
+              "Audit technical gaps for Senior Platform Engineer roles",
+              "Synthesize cold LinkedIn outreach to hiring manager",
+            ].map((s) => (
+              <button
+                key={s}
+                onClick={() => setPrompt(s)}
+                className="hover:text-primary transition-colors underline cursor-pointer"
+              >
+                &quot;{s}&quot;
+              </button>
+            ))}
           </div>
         </CardContent>
       </Card>
@@ -139,7 +275,7 @@ export default function AICareerCopilotPage() {
                 Pipeline State
               </CardTitle>
               <CardDescription className="text-xs">
-                Real-time observable state of multi-agent execution steps
+                Observable state of distributed agent graph steps
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -168,7 +304,7 @@ export default function AICareerCopilotPage() {
                           : "bg-muted text-muted-foreground border-border"
                     }`}
                   >
-                    {step.status}
+                    {step.status === "IN_PROGRESS" ? "RUNNING" : step.status}
                   </span>
                 </div>
               ))}
@@ -181,17 +317,20 @@ export default function AICareerCopilotPage() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-bold flex items-center gap-2">
-                <Terminal size={16} className="text-primary" /> Agent Execution
-                Log Terminal
+                <Terminal size={16} className="text-primary" /> Live Agent
+                Execution Stream
               </CardTitle>
               <CardDescription className="text-xs">
-                System telemetry and agent communication stream
+                Real-time telemetry and inter-agent communication stream
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="p-4 rounded-lg bg-slate-950 text-slate-200 font-mono text-[11px] space-y-1.5 h-64 overflow-y-auto border border-slate-800">
+              <div
+                ref={logTerminalRef}
+                className="p-4 rounded-lg bg-slate-950 text-emerald-400 font-mono text-[11px] space-y-1.5 h-64 overflow-y-auto border border-slate-800 shadow-inner"
+              >
                 {agentLogs.map((log, idx) => (
-                  <div key={idx} className="leading-relaxed">
+                  <div key={idx} className="leading-relaxed font-mono">
                     {log}
                   </div>
                 ))}

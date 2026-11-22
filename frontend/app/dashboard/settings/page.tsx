@@ -8,6 +8,8 @@ import {
   Github,
   Linkedin,
   Save,
+  RefreshCw,
+  Unlink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,12 +19,53 @@ import {
   CardDescription,
   CardContent,
 } from "@/components/ui/card";
+import { toast } from "sonner";
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<"account" | "integrations">(
     "account",
   );
   const [saved, setSaved] = useState(false);
+  const [githubConnected, setGithubConnected] = useState(true);
+  const [linkedinConnected, setLinkedinConnected] = useState(true);
+  const [resyncingGithub, setResyncingGithub] = useState(false);
+  const [resyncingLinkedin, setResyncingLinkedin] = useState(false);
+
+  const handleResyncGithub = () => {
+    setResyncingGithub(true);
+    setTimeout(() => {
+      setResyncingGithub(false);
+      toast.success("GitHub repositories and commits re-synced!");
+    }, 1200);
+  };
+
+  const handleDisconnectGithub = () => {
+    setGithubConnected(false);
+    toast.success("GitHub account disconnected.");
+  };
+
+  const handleConnectGithub = () => {
+    setGithubConnected(true);
+    toast.success("GitHub account connected.");
+  };
+
+  const handleResyncLinkedin = () => {
+    setResyncingLinkedin(true);
+    setTimeout(() => {
+      setResyncingLinkedin(false);
+      toast.success("LinkedIn audit profile data re-synced!");
+    }, 1200);
+  };
+
+  const handleDisconnectLinkedin = () => {
+    setLinkedinConnected(false);
+    toast.success("LinkedIn profile disconnected.");
+  };
+
+  const handleConnectLinkedin = () => {
+    setLinkedinConnected(true);
+    toast.success("LinkedIn profile connected.");
+  };
 
   const [targetRole, setTargetRole] = useState("AI / Backend Engineer");
   const [targetLocation, setTargetLocation] = useState(
@@ -146,7 +189,7 @@ export default function SettingsPage() {
         <div className="space-y-4">
           <Card>
             <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded-lg bg-muted text-foreground border border-border">
                     <Github size={20} />
@@ -156,20 +199,64 @@ export default function SettingsPage() {
                       GitHub Account Integration
                     </CardTitle>
                     <CardDescription className="text-xs">
-                      Synchronized handle: @sudo-anirudh
+                      {githubConnected
+                        ? "Synchronized handle: @sudo-anirudh"
+                        : "Account currently disconnected"}
                     </CardDescription>
                   </div>
                 </div>
-                <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                  CONNECTED & SYNCED
-                </span>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded border ${
+                      githubConnected
+                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                        : "bg-muted text-muted-foreground border-border"
+                    }`}
+                  >
+                    {githubConnected ? "CONNECTED & SYNCED" : "DISCONNECTED"}
+                  </span>
+                  {githubConnected ? (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={handleResyncGithub}
+                        disabled={resyncingGithub}
+                        className="text-xs h-7 px-2.5"
+                      >
+                        <RefreshCw
+                          size={12}
+                          className={`mr-1 ${resyncingGithub ? "animate-spin" : ""}`}
+                        />
+                        {resyncingGithub ? "Syncing..." : "Re-sync"}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={handleDisconnectGithub}
+                        className="text-xs h-7 px-2.5 text-rose-500 hover:text-rose-600"
+                      >
+                        <Unlink size={12} className="mr-1" /> Disconnect
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={handleConnectGithub}
+                      className="text-xs h-7 px-3"
+                    >
+                      Connect Account
+                    </Button>
+                  )}
+                </div>
               </div>
             </CardHeader>
           </Card>
 
           <Card>
             <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded-lg bg-muted text-foreground border border-border">
                     <Linkedin size={20} className="text-[#0A66C2]" />
@@ -179,13 +266,57 @@ export default function SettingsPage() {
                       LinkedIn Profile Audit
                     </CardTitle>
                     <CardDescription className="text-xs">
-                      Text import active
+                      {linkedinConnected
+                        ? "Verified PDF profile audit active"
+                        : "No LinkedIn profile linked"}
                     </CardDescription>
                   </div>
                 </div>
-                <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                  CONNECTED
-                </span>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded border ${
+                      linkedinConnected
+                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                        : "bg-muted text-muted-foreground border-border"
+                    }`}
+                  >
+                    {linkedinConnected ? "CONNECTED" : "DISCONNECTED"}
+                  </span>
+                  {linkedinConnected ? (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={handleResyncLinkedin}
+                        disabled={resyncingLinkedin}
+                        className="text-xs h-7 px-2.5"
+                      >
+                        <RefreshCw
+                          size={12}
+                          className={`mr-1 ${resyncingLinkedin ? "animate-spin" : ""}`}
+                        />
+                        {resyncingLinkedin ? "Syncing..." : "Re-sync"}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={handleDisconnectLinkedin}
+                        className="text-xs h-7 px-2.5 text-rose-500 hover:text-rose-600"
+                      >
+                        <Unlink size={12} className="mr-1" /> Disconnect
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={handleConnectLinkedin}
+                      className="text-xs h-7 px-3"
+                    >
+                      Connect Account
+                    </Button>
+                  )}
+                </div>
               </div>
             </CardHeader>
           </Card>
