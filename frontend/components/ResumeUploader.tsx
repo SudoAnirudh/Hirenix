@@ -108,12 +108,11 @@ export default function ResumeUploader({ onResult, onUploadComplete }: Props) {
               {isDragActive ? "Drop it here!" : "Upload your resume"}
             </p>
             <p className="text-sm font-medium text-[#718096]">
-              or{""}
+              or{" "}
               <span className="text-[#7C9ADD] font-bold cursor-pointer">
                 browse files
-              </span>
-              {""}
-              <span className="mx-2 opacity-30">|</span> PDF{""}
+              </span>{" "}
+              <span className="mx-2 opacity-30">|</span> PDF{" "}
               <span className="mx-2 opacity-30">|</span> Max 10MB
             </p>
           </div>
