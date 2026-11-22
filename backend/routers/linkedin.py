@@ -3,9 +3,33 @@ from models.linkedin import LinkedInAnalysisResponse
 from services.linkedin_analyzer import analyze_linkedin_profile
 from dependencies import get_current_user, get_supabase_admin
 import logging
+import asyncio
 
 router = APIRouter(tags=["LinkedIn Analytics"])
 logger = logging.getLogger("hirenix.routers.linkedin")
+
+@router.get("/latest")
+async def get_latest_linkedin(
+    current_user: dict = Depends(get_current_user),
+    db=Depends(get_supabase_admin)
+):
+    """Fetch the latest LinkedIn analysis for the authenticated user."""
+    try:
+        res = await asyncio.to_thread(
+            lambda: db.table("linkedin_analyses")
+            .select("*")
+            .eq("user_id", current_user["user_id"])
+            .order("created_at", desc=True)
+            .limit(1)
+            .execute()
+        )
+        if not res.data:
+            return None
+        row = res.data[0]
+        return row.get("raw_data") or row
+    except Exception as e:
+        logger.error(f"Failed to fetch latest LinkedIn analysis: {e}")
+        return None
 
 @router.post("/analyze", response_model=LinkedInAnalysisResponse)
 async def analyze_linkedin(

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import {
   Sparkles,
@@ -11,27 +11,43 @@ import {
   Trophy,
   Copy,
   ChevronRight,
+  Loader2,
 } from "lucide-react";
 import LinkedinUploader from "@/components/LinkedinUploader";
 import MatchGauge from "@/components/MatchGauge";
-import { LinkedInAnalysis } from "@/lib/api";
+import { LinkedInAnalysis, getLatestLinkedin } from "@/lib/api";
 import { toast } from "sonner";
 
 export default function LinkedinAnalysisPage() {
   const [analysis, setAnalysis] = useState<LinkedInAnalysis | null>(null);
+  const [loading, setLoading] = useState(true);
   const [activeHeadlineTab, setActiveHeadlineTab] = useState<
     "seo" | "impact" | "evangelist"
   >("seo");
 
+  useEffect(() => {
+    let mounted = true;
+    async function loadLatest() {
+      try {
+        const data = await getLatestLinkedin();
+        if (mounted && data) {
+          setAnalysis(data);
+        }
+      } catch {
+        // Ignored
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+    loadLatest();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
     toast.success("Copied to clipboard!");
-  };
-
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return "text-emerald-500";
-    if (score >= 60) return "text-amber-500";
-    return "text-red-500";
   };
 
   const getHeadlineForTab = () => {
@@ -66,31 +82,38 @@ export default function LinkedinAnalysisPage() {
         </div>
       </div>
 
-      {!analysis ? (
-        <div className="max-w-4xl">
+      {loading ? (
+        <div className="p-12 rounded-[32px] bg-card border border-border flex flex-col items-center justify-center gap-4 text-center">
+          <Loader2 className="w-8 h-8 text-brand-blue animate-spin" />
+          <p className="text-sm font-semibold text-muted-foreground">
+            Checking for existing LinkedIn analysis...
+          </p>
+        </div>
+      ) : !analysis ? (
+        <div className="max-w-4xl space-y-8">
           <LinkedinUploader onResult={(res) => setAnalysis(res)} />
 
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
               {
                 icon: Zap,
                 title: "Headline ROI",
                 desc: "Does your headline stop the scroll? We optimize for both recruiters and algorithms.",
                 color:
-                  "bg-amber-500/10 text-amber-400 border border-amber-500/20",
+                  "bg-amber-500/10 text-amber-500 border border-amber-500/20",
               },
               {
                 icon: ShieldCheck,
                 title: "Section Integrity",
                 desc: "Verifying section completeness and professional depth across your entire profile.",
                 color:
-                  "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20",
+                  "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20",
               },
               {
                 icon: Trophy,
                 title: "Impact Analysis",
                 desc: "Transforming passive job descriptions into active, result-driven narratives.",
-                color: "bg-blue-500/10 text-blue-400 border border-blue-500/20",
+                color: "bg-blue-500/10 text-blue-500 border border-blue-500/20",
               },
             ].map((feature, i) => (
               <motion.div
@@ -98,17 +121,17 @@ export default function LinkedinAnalysisPage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 * i }}
-                className="p-8 rounded-[32px] bg-slate-900/40 border border-white/5 backdrop-blur-md hover:border-blue-500/20 hover:shadow-[0_0_20px_rgba(59,130,246,0.1)] transition-all duration-300 group"
+                className="p-8 rounded-[32px] bg-card border border-border shadow-xs hover:border-brand-blue/30 hover:shadow-md transition-all duration-300 group"
               >
                 <div
-                  className={`w-14 h-14 rounded-2xl ${feature.color} flex items-center justify-center mb-6 transition-transform shadow-sm border`}
+                  className={`w-14 h-14 rounded-2xl ${feature.color} flex items-center justify-center mb-6 transition-transform shadow-xs border`}
                 >
                   <feature.icon size={24} />
                 </div>
-                <h3 className="font-display font-bold text-lg text-white mb-3">
+                <h3 className="font-display font-bold text-lg text-foreground mb-3">
                   {feature.title}
                 </h3>
-                <p className="text-sm font-medium text-slate-400 leading-relaxed">
+                <p className="text-sm font-medium text-muted-foreground leading-relaxed">
                   {feature.desc}
                 </p>
               </motion.div>
@@ -197,7 +220,11 @@ export default function LinkedinAnalysisPage() {
                   ].map((tab) => (
                     <button
                       key={tab.id}
-                      onClick={() => setActiveHeadlineTab(tab.id as any)}
+                      onClick={() =>
+                        setActiveHeadlineTab(
+                          tab.id as "seo" | "impact" | "evangelist",
+                        )
+                      }
                       className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                         activeHeadlineTab === tab.id
                           ? "bg-blue-600 text-white shadow-md shadow-blue-600/20"

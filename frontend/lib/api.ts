@@ -353,6 +353,21 @@ export async function analyzeLinkedin(file: File): Promise<LinkedInAnalysis> {
   return res.json();
 }
 
+export async function getLatestLinkedin(): Promise<LinkedInAnalysis | null> {
+  const token = await getAccessToken();
+  const headers: HeadersInit = token
+    ? { Authorization: `Bearer ${token}` }
+    : {};
+  try {
+    const res = await fetch(`${getBaseUrl()}/linkedin/latest`, { headers });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 // ─── Interview ────────────────────────────────────────────────────────────────
 export async function startInterview(
   resumeId: string | null,

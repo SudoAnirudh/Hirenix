@@ -77,10 +77,10 @@ export default function LinkedinUploader({ onResult }: Props) {
   return (
     <div
       {...getRootProps()}
-      className={`p-12 flex flex-col items-center justify-center gap-6 cursor-pointer transition-all border-dashed border-2 rounded-[40px] bg-slate-900/40 border-white/10 shadow-premium backdrop-blur-xl group hover:bg-slate-900/60 ${
+      className={`p-12 flex flex-col items-center justify-center gap-6 cursor-pointer transition-all border-dashed border-2 rounded-[32px] bg-card border-border shadow-sm group hover:border-brand-blue/40 ${
         isDragActive
-          ? "bg-blue-600/5 border-blue-500 scale-[0.99] shadow-inner"
-          : "hover:border-blue-500/20"
+          ? "bg-brand-blue/5 border-brand-blue scale-[0.99] shadow-inner"
+          : "hover:bg-muted/40"
       }`}
       style={{
         borderColor: isDragActive
@@ -97,23 +97,23 @@ export default function LinkedinUploader({ onResult }: Props) {
 
       {status === "idle" && (
         <>
-          <div className="w-24 h-24 flex items-center justify-center rounded-[32px] bg-blue-500/10 text-blue-400 transition-transform shadow-sm border border-white/5">
-            <Linkedin size={40} strokeWidth={1.5} />
+          <div className="w-20 h-20 flex items-center justify-center rounded-[28px] bg-brand-blue/10 text-brand-blue transition-transform shadow-xs border border-brand-blue/20">
+            <Linkedin size={36} strokeWidth={1.5} />
           </div>
-          <div className="text-center space-y-4">
-            <p className="font-display font-bold text-3xl text-white tracking-tight">
+          <div className="text-center space-y-3">
+            <p className="font-display font-bold text-2xl text-foreground tracking-tight">
               {isDragActive ? "Drop your profile!" : "Analyze LinkedIn Profile"}
             </p>
-            <p className="max-w-md text-sm font-medium text-slate-400 leading-relaxed">
+            <p className="max-w-md text-sm font-medium text-muted-foreground leading-relaxed">
               Export your LinkedIn profile to PDF and drop it here. We&apos;ll
               analyze your headline, about, and experience.
             </p>
-            <div className="flex items-center justify-center gap-4 pt-2">
-              <span className="text-blue-400 font-bold cursor-pointer text-sm hover:text-blue-300">
+            <div className="flex items-center justify-center gap-4 pt-1">
+              <span className="text-brand-blue font-bold cursor-pointer text-sm hover:underline">
                 Browse PDF
               </span>
-              <span className="w-1 h-1 rounded-full bg-slate-700" />
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+              <span className="w-1 h-1 rounded-full bg-border" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Max 10MB
               </span>
             </div>
@@ -123,18 +123,18 @@ export default function LinkedinUploader({ onResult }: Props) {
 
       {status === "uploading" && (
         <>
-          <div className="w-24 h-24 flex items-center justify-center rounded-[32px] bg-blue-500/10 text-blue-400 animate-pulse">
-            <FileText size={40} strokeWidth={1.5} />
+          <div className="w-20 h-20 flex items-center justify-center rounded-[28px] bg-brand-blue/10 text-brand-blue animate-pulse">
+            <FileText size={36} strokeWidth={1.5} />
           </div>
-          <div className="text-center space-y-4">
-            <p className="font-display font-bold text-3xl text-white tracking-tight">
+          <div className="text-center space-y-3">
+            <p className="font-display font-bold text-2xl text-foreground tracking-tight">
               Analyzing Intelligence...
             </p>
-            <div className="flex flex-col items-center gap-6">
-              <p className="text-sm font-medium text-slate-400">
+            <div className="flex flex-col items-center gap-4">
+              <p className="text-sm font-medium text-muted-foreground">
                 Scanning sections · Applying industry benchmarks
               </p>
-              <div className="w-72 h-2.5 bg-white/5 rounded-full overflow-hidden border border-white/5 shadow-inner">
+              <div className="w-64 h-2 bg-muted rounded-full overflow-hidden border border-border shadow-inner">
                 <div className="h-full bg-linear-to-r from-blue-600 to-cyan-500 animate-[loading_2s_ease-in-out_infinite]" />
               </div>
             </div>
@@ -144,14 +144,14 @@ export default function LinkedinUploader({ onResult }: Props) {
 
       {status === "success" && (
         <>
-          <div className="w-24 h-24 flex items-center justify-center rounded-[32px] bg-emerald-500/10 text-emerald-400 shadow-sm border border-white/5">
-            <CheckCircle size={44} strokeWidth={1.5} />
+          <div className="w-20 h-20 flex items-center justify-center rounded-[28px] bg-emerald-500/10 text-emerald-500 shadow-xs border border-emerald-500/20">
+            <CheckCircle size={38} strokeWidth={1.5} />
           </div>
-          <div className="text-center space-y-4">
-            <p className="font-display font-bold text-3xl text-emerald-400 tracking-tight">
+          <div className="text-center space-y-3">
+            <p className="font-display font-bold text-2xl text-emerald-600 dark:text-emerald-400 tracking-tight">
               Optimization Complete!
             </p>
-            <p className="text-sm font-bold text-slate-400 bg-slate-900 border border-white/5 px-4 py-2 rounded-full inline-block">
+            <p className="text-xs font-semibold text-muted-foreground bg-muted border border-border px-4 py-1.5 rounded-full inline-block">
               {fileName} · Scored & Analyzed
             </p>
           </div>
@@ -160,14 +160,14 @@ export default function LinkedinUploader({ onResult }: Props) {
 
       {status === "error" && (
         <>
-          <div className="w-24 h-24 flex items-center justify-center rounded-[32px] bg-red-500/10 text-red-400 shadow-sm border border-white/5">
-            <AlertCircle size={44} strokeWidth={1.5} />
+          <div className="w-20 h-20 flex items-center justify-center rounded-[28px] bg-red-500/10 text-red-500 shadow-xs border border-red-500/20">
+            <AlertCircle size={38} strokeWidth={1.5} />
           </div>
-          <div className="text-center space-y-4">
-            <p className="font-display font-bold text-3xl text-red-500 tracking-tight">
+          <div className="text-center space-y-3">
+            <p className="font-display font-bold text-2xl text-red-600 dark:text-red-400 tracking-tight">
               Analysis Failed
             </p>
-            <p className="text-sm font-bold text-slate-400 bg-slate-900 border border-white/5 px-4 py-2 rounded-full inline-block">
+            <p className="text-xs font-semibold text-muted-foreground bg-muted border border-border px-4 py-1.5 rounded-full inline-block">
               {errorMsg}
             </p>
           </div>
