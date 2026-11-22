@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from dependencies import get_current_user, get_supabase_admin
 import json
 import asyncio
@@ -161,10 +161,12 @@ async def get_ai_summary(
         logger.info("NVIDIA Gemma 4 failed or is not configured; falling back to Groq Llama 3.")
         response = await invoke_groq_llm(messages)
     
-    if not response:
-        return {"summary": "Failed to generate summary. Please ensure your analyses are complete and try again."}
-
-    summary_text = response.get("choices", [{}])[0].get("message", {}).get("content", "")
+    summary_text = response.get("choices", [{}])[0].get("message", {}).get("content", "") if response else ""
+    if not summary_text:
+        raise HTTPException(
+            status_code=502,
+            detail="Failed to generate summary. Please ensure your analyses are complete and try again."
+        )
     
     return {
         "summary": summary_text,

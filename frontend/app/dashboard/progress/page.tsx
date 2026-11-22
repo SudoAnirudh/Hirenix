@@ -177,11 +177,22 @@ export default function ProgressTrackerPage() {
     setGenerating(true);
     try {
       const res = await getAISummary();
+      if (
+        !res?.summary ||
+        res.summary.toLowerCase().includes("failed to generate")
+      ) {
+        throw new Error(res?.summary || "Failed to generate summary.");
+      }
       setSummary(res.summary);
       toast.success("AI Summary generated!");
-    } catch (err) {
+    } catch (err: unknown) {
       console.error(err);
-      toast.error("Failed to generate summary.");
+      setSummary(null);
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Failed to generate summary. Please ensure your analyses are complete and try again.";
+      toast.error(msg);
     } finally {
       setGenerating(false);
     }
