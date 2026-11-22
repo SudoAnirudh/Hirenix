@@ -56,6 +56,33 @@ export default function DashboardLayout({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState([
+    {
+      id: "notif-1",
+      title: "ATS Diagnostic Engine Ready",
+      desc: "Upload your resume to calculate hybrid keyword & semantic score.",
+      time: "10m ago",
+      href: "/dashboard/career/resume",
+      unread: true,
+    },
+    {
+      id: "notif-2",
+      title: "New Job Recommendations",
+      desc: "3 new high-compatibility backend engineering roles discovered.",
+      time: "1h ago",
+      href: "/dashboard/opportunities/discover",
+      unread: true,
+    },
+    {
+      id: "notif-3",
+      title: "AI Career Copilot Synced",
+      desc: "Autonomous agent graph ready to guide interview practice.",
+      time: "2h ago",
+      href: "/dashboard/ai-copilot",
+      unread: false,
+    },
+  ]);
 
   // Sub-navigation group states
   const [careerOpen, setCareerOpen] = useState(true);
@@ -149,7 +176,7 @@ export default function DashboardLayout({
     if (parts[1] === "career") {
       breadcrumbs.push({
         label: "Career Intelligence",
-        href: "/dashboard/career",
+        href: "/dashboard",
       });
       if (parts[2] === "resume")
         breadcrumbs.push({
@@ -279,17 +306,6 @@ export default function DashboardLayout({
             </button>
             {careerOpen && (
               <div className="space-y-0.5">
-                <Link
-                  href="/dashboard/career"
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
-                    pathname === "/dashboard/career"
-                      ? "bg-muted text-foreground font-bold border border-border"
-                      : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                  }`}
-                >
-                  <User size={15} />
-                  <span>Profile Overview</span>
-                </Link>
                 <Link
                   href="/dashboard/career/resume"
                   className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
@@ -518,15 +534,105 @@ export default function DashboardLayout({
               </kbd>
             </button>
 
-            {/* Notifications Indicator */}
-            <button
-              onClick={() => router.push("/dashboard/ai-copilot")}
-              className="p-2 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:border-slate-300 dark:hover:border-slate-700 transition-colors relative cursor-pointer"
-              title="Notifications & Agent Signals"
-            >
-              <Bell size={16} />
-              <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-primary" />
-            </button>
+            {/* Notifications Popover */}
+            <div className="relative">
+              <button
+                onClick={() => {
+                  setIsNotificationsOpen(!isNotificationsOpen);
+                  if (isProfileMenuOpen) setIsProfileMenuOpen(false);
+                }}
+                className="p-2 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:border-slate-300 dark:hover:border-slate-700 transition-colors relative cursor-pointer"
+                title="Notifications & Agent Signals"
+                aria-label="Open notifications"
+              >
+                <Bell size={16} />
+                {notifications.some((n) => n.unread) && (
+                  <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-primary" />
+                )}
+              </button>
+
+              {isNotificationsOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setIsNotificationsOpen(false)}
+                  />
+                  <div className="absolute right-0 mt-2 w-80 bg-card border border-border rounded-xl shadow-xl py-2 z-50 text-xs animate-in fade-in zoom-in-95 duration-150">
+                    <div className="px-4 py-2 border-b border-border flex items-center justify-between">
+                      <div className="flex items-center gap-1.5 font-bold text-foreground">
+                        <Bell size={14} className="text-primary" />
+                        <span>Notifications</span>
+                        {notifications.filter((n) => n.unread).length > 0 && (
+                          <span className="px-1.5 py-0.2 rounded-full bg-primary/10 text-primary font-mono text-[10px]">
+                            {notifications.filter((n) => n.unread).length} new
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        onClick={() =>
+                          setNotifications((prev) =>
+                            prev.map((n) => ({ ...n, unread: false })),
+                          )
+                        }
+                        className="text-[11px] text-primary hover:underline font-medium"
+                      >
+                        Mark all read
+                      </button>
+                    </div>
+
+                    <div className="divide-y divide-border/50 max-h-72 overflow-y-auto">
+                      {notifications.map((n) => (
+                        <Link
+                          key={n.id}
+                          href={n.href}
+                          onClick={() => {
+                            setNotifications((prev) =>
+                              prev.map((item) =>
+                                item.id === n.id
+                                  ? { ...item, unread: false }
+                                  : item,
+                              ),
+                            );
+                            setIsNotificationsOpen(false);
+                          }}
+                          className={`block px-4 py-3 hover:bg-muted/60 transition-colors ${
+                            n.unread ? "bg-primary/5" : ""
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span
+                              className={`font-semibold ${
+                                n.unread
+                                  ? "text-foreground"
+                                  : "text-muted-foreground"
+                              }`}
+                            >
+                              {n.title}
+                            </span>
+                            <span className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0">
+                              {n.time}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">
+                            {n.desc}
+                          </p>
+                        </Link>
+                      ))}
+                    </div>
+
+                    <div className="px-4 pt-2 border-t border-border mt-1 text-center">
+                      <Link
+                        href="/dashboard/ai-copilot"
+                        onClick={() => setIsNotificationsOpen(false)}
+                        className="text-[11px] text-primary hover:underline font-medium"
+                      >
+                        View all agent signals →
+                      </Link>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
 
             {/* Profile Dropdown */}
             <div className="relative">

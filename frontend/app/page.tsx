@@ -159,7 +159,7 @@ export default function LandingPage() {
             </div>
 
             <h1 className="text-5xl sm:text-6xl md:text-7xl font-black font-display tracking-tight text-white leading-[0.95] flex flex-col gap-1">
-              <span>Supercharge Your</span>
+              <span>Supercharge Your </span>
               <span className="text-transparent bg-clip-text bg-linear-to-r from-blue-400 via-indigo-400 to-purple-400 tracking-tighter filter drop-shadow-sm">
                 Career Trajectory.
               </span>

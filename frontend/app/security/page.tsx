@@ -43,7 +43,7 @@ export default function SecurityPage() {
               variants={fadeInUp}
               className="font-display font-bold text-5xl md:text-7xl mb-8 tracking-tighter leading-[0.9] text-foreground"
             >
-              Enterprise-Grade{""}
+              Enterprise-Grade{" "}
               <span className="text-transparent bg-clip-text bg-linear-to-br from-brand-blue to-brand-green">
                 Security
               </span>
