@@ -39,33 +39,26 @@ async def get_progress(
         for li in (linkedin_r.data or [])
     ]
 
-    # Evolution Score: weighted average of latest metrics
-    metrics = []
-    weights = []
+    # Evolution Score / Readiness Index: computed strictly across audited pillars with score > 0
+    audited_metrics = []
 
-    # ATS & Interviews: Core pillars (35% each)
-    if ats_trend:
-        metrics.append(ats_trend[-1]["score"])
-        weights.append(0.35)
-    if interview_trend:
-        metrics.append(interview_trend[-1]["score"])
-        weights.append(0.35)
+    # ATS & Interviews: Core pillars
+    if ats_trend and ats_trend[-1]["score"] > 0:
+        audited_metrics.append(ats_trend[-1]["score"])
+    if interview_trend and interview_trend[-1]["score"] > 0:
+        audited_metrics.append(interview_trend[-1]["score"])
     
-    # Github (15%)
-    latest_gpi = github_trend[-1]["gpi"] if github_trend else 50.0
-    metrics.append(latest_gpi)
-    weights.append(0.15)
+    # Github (GPI score)
+    if github_trend and github_trend[-1]["gpi"] > 0:
+        audited_metrics.append(github_trend[-1]["gpi"])
 
-    # LinkedIn (15%)
-    latest_linkedin = linkedin_trend[-1]["score"] if linkedin_trend else 50.0
-    metrics.append(latest_linkedin)
-    weights.append(0.15)
+    # LinkedIn profile audit score
+    if linkedin_trend and linkedin_trend[-1]["score"] > 0:
+        audited_metrics.append(linkedin_trend[-1]["score"])
 
     evolution_score = None
-    if len(metrics) > 2: # At least core metrics + one optional
-        total_weight = sum(weights)
-        weighted_sum = sum(m * w for m, w in zip(metrics, weights))
-        evolution_score = round(weighted_sum / total_weight, 1)
+    if audited_metrics:
+        evolution_score = round(sum(audited_metrics) / len(audited_metrics), 1)
 
     return {
         "user_id": user["user_id"],

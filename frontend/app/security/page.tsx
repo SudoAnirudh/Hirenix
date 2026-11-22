@@ -52,7 +52,7 @@ export default function SecurityPage() {
 
             <motion.p
               variants={fadeInUp}
-              className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed font-medium"
+              className="text-lg md:text-xl text-slate-700 dark:text-slate-200 max-w-2xl mx-auto leading-relaxed font-medium"
             >
               At Hirenix, we treat your career data with the utmost
               confidentiality and robust security protocols.

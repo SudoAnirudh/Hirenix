@@ -17,7 +17,7 @@ export default function Navbar() {
       <div
         className="max-w-7xl mx-auto h-20 px-8 rounded-[24px] border border-border flex items-center justify-between shadow-glass transition-all duration-500"
         style={{
-          background: "color-mix(in srgb, var(--card) 70%, transparent)",
+          background: "color-mix(in srgb, var(--card) 95%, transparent)",
           backdropFilter: "blur(16px)",
           WebkitBackdropFilter: "blur(16px)",
         }}
@@ -26,7 +26,7 @@ export default function Navbar() {
           <div className="w-10 h-10 rounded-xl bg-[#7C9ADD]/10 flex items-center justify-center transition-transform">
             <Brain size={22} className="text-[#7C9ADD]" />
           </div>
-          <span className="font-display font-bold text-xl tracking-tight text-[#2D3748]">
+          <span className="font-display font-bold text-xl tracking-tight text-foreground">
             Hirenix
           </span>
         </Link>
@@ -36,8 +36,10 @@ export default function Navbar() {
             <Link
               key={href}
               href={href}
-              className={`text-sm font-semibold transition-colors #7C9ADD] ${
-                pathname === href ? "text-[#7C9ADD]" : "text-[#4A5568]"
+              className={`text-sm font-semibold transition-colors hover:text-[#7C9ADD] ${
+                pathname === href
+                  ? "text-[#7C9ADD]"
+                  : "text-foreground/80 dark:text-zinc-200"
               }`}
             >
               {label}
@@ -47,7 +49,7 @@ export default function Navbar() {
 
         <div className="flex items-center gap-4">
           <Link href="/dashboard" className="hidden sm:block">
-            <button className="text-sm font-bold text-[#4A5568] #7C9ADD] transition-colors px-4">
+            <button className="text-sm font-bold text-foreground/80 dark:text-zinc-200 hover:text-[#7C9ADD] transition-colors px-4">
               Dashboard
             </button>
           </Link>

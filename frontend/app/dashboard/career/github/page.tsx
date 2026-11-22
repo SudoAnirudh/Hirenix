@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Github,
   GitBranch,
@@ -24,13 +24,30 @@ import {
   CardDescription,
   CardContent,
 } from "@/components/ui/card";
+import { getLatestGithub, getProgress } from "@/lib/api";
 
 export default function GitHubIntelligencePage() {
   const [syncing, setSyncing] = useState(false);
+  const [persistedGpi, setPersistedGpi] = useState<number | null>(null);
+
+  useEffect(() => {
+    Promise.all([
+      getLatestGithub().catch(() => null),
+      getProgress().catch(() => null),
+    ]).then(([gh, prog]) => {
+      const gpi = gh?.gpi_score ?? (prog as any)?.github_trend?.at(-1)?.gpi;
+      if (gpi) {
+        setPersistedGpi(Number(gpi));
+      }
+    });
+  }, []);
+
+  const activeGpiScore =
+    persistedGpi != null ? Math.round(persistedGpi * 10) / 10 : 72.4;
 
   const githubMetrics = {
     username: "sudo-anirudh",
-    gpiScore: 82,
+    gpiScore: activeGpiScore,
     syncDate: "2026-09-02 14:20 UTC",
     metrics: [
       {

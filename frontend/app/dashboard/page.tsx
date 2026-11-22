@@ -93,21 +93,35 @@ export default function DashboardPage() {
     interviewScore,
   ].filter((s) => s > 0);
   const overallReadiness =
-    validScores.length > 0
-      ? Math.round(validScores.reduce((a, b) => a + b, 0) / validScores.length)
-      : 0;
+    progress?.resume_evolution_score != null
+      ? Math.round(Number(progress.resume_evolution_score))
+      : validScores.length > 0
+        ? Math.round(
+            validScores.reduce((a, b) => a + b, 0) / validScores.length,
+          )
+        : 0;
 
   let nextStep = {
     label: "Run Resume ATS Diagnostic Check",
-    desc: "Your current resume score is 78%. Add missing AWS and Kubernetes keywords to reach 85%+.",
+    desc:
+      resumeScore > 0
+        ? `Your current resume score is ${resumeScore}%. Add missing AWS and Kubernetes keywords to reach 85%+.`
+        : "Upload your resume to generate your ATS baseline diagnostic.",
     href: "/dashboard/career/resume",
     badge: "Resume Action",
   };
 
-  if (interviewScore < 75) {
+  if (interviewScore === 0) {
+    nextStep = {
+      label: "Conduct Baseline Mock Interview",
+      desc: "Mock interview is not yet audited. Complete your first technical simulation to establish your readiness baseline.",
+      href: "/dashboard/preparation/interviews",
+      badge: "High Priority",
+    };
+  } else if (interviewScore < 75) {
     nextStep = {
       label: "Practice Mock Technical Interview",
-      desc: "Your interview readiness is at 68%. Conduct a simulated RAG & System Design interview session.",
+      desc: `Your interview readiness is at ${interviewScore}%. Conduct a simulated RAG & System Design interview session.`,
       href: "/dashboard/preparation/interviews",
       badge: "High Priority",
     };
@@ -119,7 +133,7 @@ export default function DashboardPage() {
       title: "Senior AI Engineer",
       company: "Anthropic",
       location: "San Francisco, CA (Hybrid)",
-      score: 91,
+      score: 92,
       skills: ["Python", "FastAPI", "RAG", "PyTorch"],
       missing: ["Distributed Training"],
     },
@@ -152,7 +166,12 @@ export default function DashboardPage() {
             <Target size={14} /> Career Workstation
           </div>
           <h1 className="text-2xl font-bold font-heading text-foreground">
-            Welcome back, {fullName.split(" ")[0]}
+            Welcome back,{" "}
+            {loading ? (
+              <span className="inline-block w-28 h-7 bg-muted/60 animate-pulse rounded align-middle" />
+            ) : (
+              fullName.split(" ")[0]
+            )}
           </h1>
           <p className="text-xs text-muted-foreground">
             Targeting Role:{" "}
@@ -185,7 +204,11 @@ export default function DashboardPage() {
             </CardTitle>
             <div className="flex items-baseline gap-2 mt-2">
               <span className="text-5xl font-extrabold font-mono text-foreground">
-                {overallReadiness}
+                {loading ? (
+                  <span className="inline-block w-14 h-10 bg-muted/60 animate-pulse rounded" />
+                ) : (
+                  overallReadiness
+                )}
               </span>
               <span className="text-xs font-semibold text-muted-foreground">
                 / 100

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Footer } from "@/components/landing/Footer";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
@@ -15,6 +16,7 @@ import {
   Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { getSession } from "@/lib/auth";
 
 interface PublicJob {
   id: string;
@@ -28,6 +30,14 @@ interface PublicJob {
 }
 
 export default function JobsPage() {
+  const [session, setSession] = useState<{ user?: unknown } | null>(null);
+
+  useEffect(() => {
+    getSession()
+      .then((sess) => setSession(sess))
+      .catch(() => setSession(null));
+  }, []);
+
   const publicJobs: PublicJob[] = [
     {
       id: "pub-1",
@@ -140,15 +150,27 @@ export default function JobsPage() {
             skill gap analysis.
           </p>
           <div className="pt-2">
-            <Link href="/auth/login">
-              <Button
-                size="lg"
-                variant="primary"
-                className="h-12 px-8 rounded-xl font-bold"
-              >
-                <Sparkles size={16} className="mr-2" /> Sign in for AI Match %
-              </Button>
-            </Link>
+            {session?.user ? (
+              <Link href="/dashboard/opportunities/discover">
+                <Button
+                  size="lg"
+                  className="h-12 px-8 rounded-xl font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-500/20"
+                >
+                  <Sparkles size={16} className="mr-2" /> Explore in Job
+                  Discovery (AI Unlocked)
+                </Button>
+              </Link>
+            ) : (
+              <Link href="/auth/login">
+                <Button
+                  size="lg"
+                  variant="primary"
+                  className="h-12 px-8 rounded-xl font-bold"
+                >
+                  <Sparkles size={16} className="mr-2" /> Sign in for AI Match %
+                </Button>
+              </Link>
+            )}
           </div>
         </div>
 
@@ -196,19 +218,34 @@ export default function JobsPage() {
               </div>
 
               <div className="pt-4 border-t border-white/10 flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-400">
-                  <Lock size={12} className="text-blue-400" />
-                  <span>AI Score Locked</span>
+                <div className="flex items-center gap-1.5 text-[11px] font-mono">
+                  {session?.user ? (
+                    <>
+                      <Sparkles size={12} className="text-emerald-400" />
+                      <span className="text-emerald-400 font-bold">
+                        AI Match Unlocked
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Lock size={12} className="text-blue-400" />
+                      <span className="text-slate-400">AI Score Locked</span>
+                    </>
+                  )}
                 </div>
                 <Link
-                  href={`/auth/login?redirect=/dashboard/opportunities/discover`}
+                  href={
+                    session?.user
+                      ? `/dashboard/opportunities/discover`
+                      : `/auth/login?redirect=/dashboard/opportunities/discover`
+                  }
                 >
                   <Button
                     size="sm"
-                    variant="outline"
-                    className="text-xs h-8 px-3"
+                    className="text-xs h-8 px-3.5 font-bold text-white bg-slate-800 hover:bg-slate-700 border border-slate-600 shadow-sm transition-all inline-flex items-center"
                   >
-                    View Alignment <ArrowRight size={12} className="ml-1" />
+                    {session?.user ? "Analyze Match" : "View Alignment"}{" "}
+                    <ArrowRight size={12} className="ml-1" />
                   </Button>
                 </Link>
               </div>

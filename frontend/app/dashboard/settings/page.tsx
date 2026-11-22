@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Settings,
   User,
@@ -20,6 +20,7 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { toast } from "sonner";
+import { getLatestLinkedin } from "@/lib/api";
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<"account" | "integrations">(
@@ -27,9 +28,23 @@ export default function SettingsPage() {
   );
   const [saved, setSaved] = useState(false);
   const [githubConnected, setGithubConnected] = useState(true);
-  const [linkedinConnected, setLinkedinConnected] = useState(true);
+  const [linkedinConnected, setLinkedinConnected] = useState(false);
   const [resyncingGithub, setResyncingGithub] = useState(false);
   const [resyncingLinkedin, setResyncingLinkedin] = useState(false);
+
+  useEffect(() => {
+    getLatestLinkedin()
+      .then((data) => {
+        const score =
+          (data as any)?.metrics?.overall_score ?? data?.overall_score;
+        if (data && score > 0) {
+          setLinkedinConnected(true);
+        } else {
+          setLinkedinConnected(false);
+        }
+      })
+      .catch(() => setLinkedinConnected(false));
+  }, []);
 
   const handleResyncGithub = () => {
     setResyncingGithub(true);

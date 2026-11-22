@@ -39,30 +39,41 @@ interface RadarPoint {
 // ─── Readiness Radar Chart ────────────────────────────────────────────────────
 const ReadinessRadar = ({ data }: { data: RadarPoint[] }) => (
   <div className="glass-card p-6 flex flex-col h-full animate-fade-in shadow-xl shadow-indigo-500/10">
-    <h3 className="font-display font-bold text-xs uppercase tracking-[0.2em] text-zinc-500 mb-6 flex items-center gap-2">
+    <h3 className="font-display font-bold text-xs uppercase tracking-[0.2em] text-zinc-400 mb-6 flex items-center gap-2">
       <Rocket className="w-4 h-4 text-indigo-400" />
       Readiness Radar
     </h3>
     <div className="flex-1 min-h-[350px]">
       <ResponsiveContainer width="100%" height="100%">
         <RadarChart cx="50%" cy="50%" outerRadius="80%" data={data}>
-          <PolarGrid stroke="rgba(255,255,255,0.05)" />
+          <PolarGrid
+            gridType="polygon"
+            stroke="rgba(148, 163, 184, 0.3)"
+            strokeDasharray="3 3"
+          />
           <PolarAngleAxis
             dataKey="subject"
-            tick={{ fill: "var(--text-muted)", fontSize: 10, fontWeight: 700 }}
+            tick={{
+              fill: "var(--text-secondary)",
+              fontSize: 11,
+              fontWeight: 700,
+            }}
           />
           <PolarRadiusAxis
-            angle={30}
+            angle={90}
             domain={[0, 100]}
-            tick={false}
-            axisLine={false}
+            stroke="rgba(148, 163, 184, 0.4)"
+            tick={{ fill: "var(--text-muted)", fontSize: 10, fontWeight: 600 }}
+            tickCount={5}
+            axisLine={{ stroke: "rgba(148, 163, 184, 0.3)" }}
           />
           <Radar
             name="Skills"
             dataKey="value"
             stroke="var(--indigo)"
             fill="var(--indigo)"
-            fillOpacity={0.5}
+            fillOpacity={0.45}
+            strokeWidth={2}
           />
         </RadarChart>
       </ResponsiveContainer>
@@ -357,7 +368,9 @@ export default function ProgressTrackerPage() {
                 className="text-7xl font-display font-black tracking-tighter mb-2"
                 style={{ color: scoreColor }}
               >
-                {data ? `${evolutionScore}` : "—"}
+                {data && evolutionScore != null
+                  ? `${Math.round(Number(evolutionScore))}`
+                  : "—"}
               </div>
               <div className="font-display font-bold text-lg mb-1 uppercase tracking-wider">
                 Readiness Index

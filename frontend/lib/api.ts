@@ -368,6 +368,36 @@ export async function getLatestLinkedin(): Promise<LinkedInAnalysis | null> {
   }
 }
 
+export async function getLatestResume(): Promise<any | null> {
+  const token = await getAccessToken();
+  const headers: HeadersInit = token
+    ? { Authorization: `Bearer ${token}` }
+    : {};
+  try {
+    const res = await fetch(`${getBaseUrl()}/resume/latest`, { headers });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function getLatestGithub(): Promise<any | null> {
+  const token = await getAccessToken();
+  const headers: HeadersInit = token
+    ? { Authorization: `Bearer ${token}` }
+    : {};
+  try {
+    const res = await fetch(`${getBaseUrl()}/github/latest`, { headers });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 // ─── Interview ────────────────────────────────────────────────────────────────
 export async function startInterview(
   resumeId: string | null,

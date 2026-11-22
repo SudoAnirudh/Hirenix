@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Map as MapIcon,
   CheckCircle2,
@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/card";
 import Link from "next/link";
 import { toast } from "sonner";
+import { getProgress } from "@/lib/api";
 
 interface Milestone {
   id: number;
@@ -43,7 +44,7 @@ export default function CareerRoadmapPage() {
       title: "Current Profile Baseline",
       status: "COMPLETED",
       desc: "Python, FastAPI, RAG embeddings, Docker, PostgreSQL.",
-      impact: "78% Resume ATS Score",
+      impact: "Resume ATS Baseline",
       actionUrl: "/dashboard/career/resume",
       tasks: [
         {
@@ -144,6 +145,26 @@ export default function CareerRoadmapPage() {
   ]);
 
   const [expandedId, setExpandedId] = useState<number | null>(2);
+
+  useEffect(() => {
+    getProgress()
+      .then((prog: any) => {
+        const ats = prog?.ats_trend?.at(-1)?.score;
+        if (ats) {
+          setMilestones((prev) =>
+            prev.map((m) =>
+              m.id === 1
+                ? {
+                    ...m,
+                    impact: `${Math.round(ats * 10) / 10}% Resume ATS Score`,
+                  }
+                : m,
+            ),
+          );
+        }
+      })
+      .catch(console.error);
+  }, []);
 
   const toggleTask = (milestoneId: number, taskId: string) => {
     setMilestones((prev) =>

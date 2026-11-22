@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   FileText,
   Upload,
@@ -24,6 +24,7 @@ import {
 import ResumeUploader from "@/components/ResumeUploader";
 import { ResumeEditor } from "@/components/ResumeEditor";
 import { toast } from "sonner";
+import { getLatestResume } from "@/lib/api";
 
 interface ParsedResumeData {
   resume_id?: string;
@@ -52,6 +53,16 @@ export default function ResumeWorkspacePage() {
   );
   const [parsedData, setParsedData] = useState<ParsedResumeData | null>(null);
   const [editorHtml, setEditorHtml] = useState<string>("");
+
+  useEffect(() => {
+    getLatestResume()
+      .then((latest) => {
+        if (latest) {
+          setParsedData(latest);
+        }
+      })
+      .catch(console.error);
+  }, []);
 
   const handleUploadComplete = (data: unknown) => {
     const res = data as ParsedResumeData;

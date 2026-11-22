@@ -105,6 +105,58 @@ async def upload_resume(
     )
 
 
+@router.get("/latest", response_model=Optional[ResumeGetResponse])
+async def get_latest_resume(
+    user: dict = Depends(get_current_user),
+    db=Depends(get_supabase_admin),
+):
+    """Fetch user's latest analyzed resume."""
+    r = (
+        db.table("resumes")
+        .select("*")
+        .eq("user_id", user["user_id"])
+        .order("created_at", desc=True)
+        .limit(1)
+        .execute()
+    )
+    if not r.data:
+        return None
+    latest = r.data[0]
+    resume_id = latest["id"]
+    sections_r = (
+        db.table("resume_sections").select("*").eq("resume_id", resume_id).execute()
+    )
+    from models.resume import ResumeSection
+
+    sections = [
+        ResumeSection(section_type=s["section_type"], content=s["content"])
+        for s in (sections_r.data or [])
+    ]
+    ats_breakdown = latest.get("ats_breakdown") or {}
+    xyz_score = ats_breakdown.get("xyz_bullet_quality", 0.0)
+
+    multi_aspect_scores = {
+        "skills_vector_sim": ats_breakdown.get("skills_vector_sim", 0.0),
+        "experience_vector_sim": ats_breakdown.get("experience_vector_sim", 0.0),
+        "overall_context_sim": ats_breakdown.get("overall_context_sim", 0.0),
+        "combined_multi_aspect_score": ats_breakdown.get("combined_multi_aspect_score", 0.0),
+    }
+
+    return ResumeGetResponse(
+        resume_id=resume_id,
+        file_url=latest["file_url"],
+        ats_score=latest["ats_score"],
+        ats_breakdown=ats_breakdown,
+        sections=sections,
+        feedback=latest.get("feedback") or [],
+        created_at=latest["created_at"],
+        xyz_score=xyz_score,
+        multi_aspect_scores=multi_aspect_scores,
+        gap_analysis=latest.get("feedback") or [],
+        synthetic_bullet_rewrites=[],
+    )
+
+
 @router.get("/{resume_id}", response_model=ResumeGetResponse)
 async def get_resume(
     resume_id: str,

@@ -1,10 +1,29 @@
 import uuid
 from fastapi import APIRouter, Depends, HTTPException
-from dependencies import get_supabase_admin, require_plan
+from dependencies import get_supabase_admin, require_plan, get_current_user
 from services.github_analyzer import analyze_github_profile
 from models.github import GitHubAnalysisRequest, GitHubAnalysisResponse
 
 router = APIRouter()
+
+
+@router.get("/latest")
+async def get_latest_github(
+    user: dict = Depends(get_current_user),
+    db=Depends(get_supabase_admin),
+):
+    """Fetch user's latest GitHub intelligence analysis."""
+    r = (
+        db.table("github_analyses")
+        .select("*")
+        .eq("user_id", user["user_id"])
+        .order("created_at", desc=True)
+        .limit(1)
+        .execute()
+    )
+    if not r.data:
+        return None
+    return r.data[0]
 
 
 @router.post("/analyze-github", response_model=GitHubAnalysisResponse)
