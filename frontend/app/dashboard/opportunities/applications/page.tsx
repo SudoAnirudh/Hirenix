@@ -147,23 +147,26 @@ export default function ApplicationsPage() {
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 h-[calc(100vh-250px)] overflow-x-auto pb-4 custom-scrollbar">
+        <div className="flex gap-6 h-[calc(100vh-250px)] overflow-x-auto pb-4 custom-scrollbar">
           {COLUMNS.map((col) => {
             const colApps = filteredApps.filter((a) => a.status === col.id);
             return (
-              <div key={col.id} className="flex flex-col min-w-[280px]">
-                <div className="flex items-center justify-between mb-4 px-2">
-                  <div className="flex items-center gap-2">
+              <div
+                key={col.id}
+                className="flex flex-col min-w-[280px] w-[280px] sm:w-[320px] shrink-0"
+              >
+                <div className="flex items-center justify-between mb-4 px-2 gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <div
-                      className={`p-1.5 rounded-lg bg-card shadow-sm ${col.color}`}
+                      className={`p-1.5 rounded-lg bg-card shadow-sm shrink-0 ${col.color}`}
                     >
                       <col.icon size={16} />
                     </div>
-                    <h3 className="font-bold text-[#1E293B] dark:text-slate-200 text-[11px] uppercase tracking-[0.2em]">
+                    <h3 className="font-bold text-[#1E293B] dark:text-slate-200 text-[11px] uppercase tracking-wider truncate">
                       {col.title}
                     </h3>
                   </div>
-                  <div className="h-6 w-6 rounded-lg bg-card/80 dark:bg-slate-800 border border-white dark:border-slate-700 flex items-center justify-center text-[10px] font-black text-slate-500 shadow-xs">
+                  <div className="h-6 w-6 rounded-lg bg-card/80 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[10px] font-black text-slate-500 shadow-xs shrink-0">
                     {colApps.length}
                   </div>
                 </div>
@@ -180,7 +183,7 @@ export default function ApplicationsPage() {
                     ))}
                   </AnimatePresence>
                   {colApps.length === 0 && (
-                    <div className="h-20 flex items-center justify-center text-[10px] text-slate-400 font-medium uppercase tracking-widest text-center px-4">
+                    <div className="h-24 flex items-center justify-center text-[10px] text-slate-400 font-medium uppercase tracking-widest text-center px-2">
                       No applications
                     </div>
                   )}
