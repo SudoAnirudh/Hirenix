@@ -137,7 +137,7 @@
     "devlop": "^1.1.0",
     "didyoumean": "^1.2.2",
     "doctrine": "^2.1.0",
-    "dompurify": "^3.3.3",
+    "dompurify": "^3.5.1",
     "dunder-proto": "^1.0.1",
     "electron-to-chromium": "^1.5.286",
     "emoji-regex": "^10.6.0",
