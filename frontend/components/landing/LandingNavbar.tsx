@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Brain, Menu, X } from "lucide-react";
+import { Terminal, Menu, X, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getSession } from "@/lib/auth";
 
@@ -17,53 +17,69 @@ export const LandingNavbar = () => {
   }, []);
 
   return (
-    <nav className="fixed top-6 inset-x-0 w-full z-50 px-6">
-      <div className="max-w-7xl mx-auto h-20 rounded-[32px] bg-background/95 dark:bg-card/95 backdrop-blur-xl border border-border shadow-xl flex items-center justify-between px-10">
-        <Link href="/" className="flex items-center gap-3 group">
-          <div className="w-10 h-10 rounded-2xl bg-brand-blue flex items-center justify-center shadow-lg shadow-brand-blue/20 transition-transform">
-            <Brain className="text-white" size={24} />
-          </div>
-          <span className="font-display font-black text-2xl text-foreground tracking-tighter transition-colors group-">
-            HIRENIX
-          </span>
-        </Link>
+    <header className="fixed top-0 inset-x-0 w-full z-50 bg-zinc-950/90 border-b border-zinc-800/80 backdrop-blur-md">
+      <div className="max-w-7xl mx-auto h-16 px-6 sm:px-8 flex items-center justify-between">
+        {/* Left: Brand & Release Badge */}
+        <div className="flex items-center gap-4">
+          <Link href="/" className="flex items-center gap-2.5 group">
+            <div className="w-8 h-8 rounded-md bg-zinc-900 border border-zinc-700/80 flex items-center justify-center text-zinc-100 group-hover:border-zinc-500 transition-colors">
+              <Terminal size={15} className="text-zinc-300" />
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <span className="font-heading font-black text-lg text-zinc-100 tracking-tight">
+                HIRENIX
+              </span>
+              <span className="font-mono text-[10px] text-zinc-500 uppercase tracking-widest hidden sm:inline">
+                / CAREER-OS
+              </span>
+            </div>
+          </Link>
 
-        <div className="hidden lg:flex items-center gap-10">
+          <span className="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-zinc-800 bg-zinc-900/60 font-mono text-[10px] text-zinc-400 font-semibold tracking-wider">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            v2.4.0 • PROD
+          </span>
+        </div>
+
+        {/* Center: Navigation Links */}
+        <nav className="hidden lg:flex items-center gap-8 font-mono text-xs text-zinc-400">
           {[
-            { name: "About", href: "/about" },
-            { name: "Features", href: "/#features" },
-            { name: "Blogs", href: "/blogs" },
-            { name: "Jobs", href: "/jobs" },
+            { name: "Pillars", href: "#pillars" },
+            { name: "Diagnostics", href: "#diagnostics" },
+            { name: "Architecture", href: "#architecture" },
+            { name: "Benchmarks", href: "#benchmarks" },
+            { name: "Jobs Board", href: "/jobs" },
           ].map((item) => (
             <Link
               key={item.name}
               href={item.href}
-              className="text-sm font-bold text-slate-800 dark:text-slate-100 hover:text-brand-blue dark:hover:text-brand-blue transition-all relative group pointer-events-auto cursor-pointer"
+              className="hover:text-zinc-100 transition-colors tracking-wider"
             >
-              {item.name}
-              <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-brand-blue transition-all group-hover:w-full" />
+              [{item.name}]
             </Link>
           ))}
-        </div>
+        </nav>
 
-        <div className="flex items-center gap-6">
+        {/* Right: Actions */}
+        <div className="flex items-center gap-3">
           {session?.user ? (
-            <Link href="/dashboard" className="hidden lg:inline">
-              <Button className="rounded-2xl bg-brand-blue hover:bg-brand-blue/90 text-white px-8 h-12 font-bold shadow-lg shadow-brand-blue/20 transition-all active:scale-95 border-none">
-                Dashboard
+            <Link href="/dashboard">
+              <Button className="rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 px-4 h-9 font-mono text-xs font-bold tracking-wider transition-all border-none shadow-sm">
+                Launch Console{" "}
+                <ArrowUpRight size={13} className="ml-1 inline" />
               </Button>
             </Link>
           ) : (
             <>
               <Link
                 href="/auth/login"
-                className="hidden lg:inline text-sm font-bold text-slate-800 dark:text-slate-100 hover:text-brand-blue dark:hover:text-brand-blue transition-colors"
+                className="hidden sm:inline-block font-mono text-xs text-zinc-400 hover:text-zinc-100 transition-colors px-3 py-1.5"
               >
-                Login
+                Sign In
               </Link>
-              <Link href="/auth/register" className="hidden lg:inline">
-                <Button className="rounded-2xl bg-brand-blue text-white px-8 h-12 font-bold shadow-lg shadow-brand-blue/20 transition-all active:scale-95 border-none">
-                  Join Now
+              <Link href="/auth/register">
+                <Button className="rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 px-4 h-9 font-mono text-xs font-bold tracking-wider transition-all border-none shadow-sm">
+                  Initialize Workspace
                 </Button>
               </Link>
             </>
@@ -72,38 +88,41 @@ export const LandingNavbar = () => {
           {/* Mobile Menu Toggle */}
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="lg:hidden p-2 text-foreground hover:text-brand-blue transition-colors pointer-events-auto cursor-pointer"
-            aria-label="Toggle Menu"
+            className="lg:hidden p-2 text-zinc-400 hover:text-zinc-100 transition-colors"
+            aria-label="Toggle Navigation Menu"
           >
-            {isOpen ? <X size={24} /> : <Menu size={24} />}
+            {isOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Menu Dropdown */}
+      {/* Mobile Drawer */}
       {isOpen && (
-        <div className="absolute top-28 inset-x-6 lg:hidden rounded-[32px] bg-card/95 border border-border shadow-2xl p-8 flex flex-col gap-6 backdrop-blur-2xl pointer-events-auto z-[100] animate-fade-up">
-          {[
-            { name: "About", href: "/about" },
-            { name: "Features", href: "/#features" },
-            { name: "Blogs", href: "/blogs" },
-            { name: "Jobs", href: "/jobs" },
-          ].map((item) => (
-            <Link
-              key={item.name}
-              href={item.href}
-              onClick={() => setIsOpen(false)}
-              className="text-base font-bold text-foreground hover:text-brand-blue transition-colors uppercase tracking-widest pl-2"
-            >
-              {item.name}
-            </Link>
-          ))}
-          <hr className="border-border my-2" />
-          <div className="flex flex-col gap-4">
+        <div className="lg:hidden border-b border-zinc-800 bg-zinc-950 px-6 py-6 flex flex-col gap-4 animate-fade-down">
+          <div className="flex flex-col gap-2 font-mono text-xs text-zinc-400">
+            {[
+              { name: "Pillars", href: "#pillars" },
+              { name: "Diagnostics", href: "#diagnostics" },
+              { name: "Architecture", href: "#architecture" },
+              { name: "Benchmarks", href: "#benchmarks" },
+              { name: "Jobs Board", href: "/jobs" },
+            ].map((item) => (
+              <Link
+                key={item.name}
+                href={item.href}
+                onClick={() => setIsOpen(false)}
+                className="py-2 hover:text-zinc-100 transition-colors border-b border-zinc-900"
+              >
+                [{item.name}]
+              </Link>
+            ))}
+          </div>
+
+          <div className="pt-2 flex flex-col gap-2">
             {session?.user ? (
               <Link href="/dashboard" onClick={() => setIsOpen(false)}>
-                <Button className="w-full rounded-2xl bg-brand-blue text-white py-4 h-14 font-bold shadow-lg shadow-brand-blue/20 border-none">
-                  Go to Dashboard
+                <Button className="w-full rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-mono text-xs font-bold py-2.5">
+                  Launch Console
                 </Button>
               </Link>
             ) : (
@@ -111,13 +130,13 @@ export const LandingNavbar = () => {
                 <Link
                   href="/auth/login"
                   onClick={() => setIsOpen(false)}
-                  className="text-base font-bold text-foreground hover:text-brand-blue transition-colors text-center py-3.5 border border-border rounded-2xl bg-background/50"
+                  className="font-mono text-xs text-center text-zinc-400 hover:text-zinc-100 py-2"
                 >
-                  Login
+                  Sign In
                 </Link>
                 <Link href="/auth/register" onClick={() => setIsOpen(false)}>
-                  <Button className="w-full rounded-2xl bg-brand-blue text-white py-4 h-14 font-bold shadow-lg shadow-brand-blue/20 border-none">
-                    Join Now
+                  <Button className="w-full rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-mono text-xs font-bold py-2.5">
+                    Initialize Workspace
                   </Button>
                 </Link>
               </>
@@ -125,6 +144,6 @@ export const LandingNavbar = () => {
           </div>
         </div>
       )}
-    </nav>
+    </header>
   );
 };

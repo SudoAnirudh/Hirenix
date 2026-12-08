@@ -10,7 +10,7 @@ import {
   Mic,
   Milestone,
   X,
-  Sparkles,
+  Terminal,
   CheckCircle2,
   Target,
 } from "lucide-react";
@@ -391,11 +391,11 @@ const ProductDocsModal = ({
         </button>
 
         {/* Sidebar Nav */}
-        <div className="w-full md:w-72 bg-slate-950/80 border-b md:border-b-0 md:border-r border-slate-800/60 p-6 flex flex-col gap-2 shrink-0">
+        <div className="w-full md:w-72 bg-zinc-950 border-b md:border-b-0 md:border-r border-zinc-800 p-6 flex flex-col gap-2 shrink-0">
           <div className="flex items-center gap-2.5 px-3 mb-6">
-            <Sparkles size={16} className="text-brand-blue" />
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
-              Product Overview
+            <Terminal size={15} className="text-zinc-400" />
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400">
+              Module Specification
             </span>
           </div>
           <div className="flex flex-col gap-1.5">
@@ -544,37 +544,49 @@ export const Footer = () => {
   ];
 
   return (
-    <footer className="relative z-10 py-24 px-6 border-t border-border bg-card/40 backdrop-blur-xl">
+    <footer className="relative z-10 py-20 px-6 border-t border-zinc-800 bg-zinc-950 text-zinc-400">
       <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-16 mb-20">
-          <div className="lg:col-span-2">
-            <Link href="/" className="flex items-center gap-3 mb-8 group">
-              <div className="w-12 h-12 rounded-2xl bg-brand-blue flex items-center justify-center shadow-lg shadow-brand-blue/20 transition-transform">
-                <Brain className="text-white" size={26} />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 mb-16">
+          <div className="lg:col-span-2 space-y-6">
+            <Link href="/" className="flex items-center gap-3 group">
+              <div className="w-10 h-10 rounded-md bg-zinc-900 border border-zinc-700 flex items-center justify-center text-zinc-100">
+                <Terminal size={18} />
               </div>
-              <span className="font-display font-black text-3xl text-foreground tracking-tighter uppercase italic">
-                HIRENIX
-              </span>
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-heading font-black text-2xl text-zinc-100 tracking-tight">
+                  HIRENIX
+                </span>
+                <span className="font-mono text-xs text-zinc-500 uppercase tracking-widest">
+                  / CAREER-OS
+                </span>
+              </div>
             </Link>
-            <p className="text-muted-foreground text-lg font-medium leading-relaxed max-w-sm mb-10">
-              The high-fidelity AI studio for the modern engineer&apos;s career
-              trajectory. Engineering your path to elite roles.
+            <p className="text-zinc-400 text-sm leading-relaxed max-w-sm">
+              Deterministic career diagnostics, code intelligence profiling, and
+              proctored technical interview simulations for systems and software
+              engineers.
             </p>
-            <div className="flex gap-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded border border-zinc-800 bg-zinc-900/60 font-mono text-xs text-emerald-400">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              ALL SYSTEMS OPERATIONAL (Render API &amp; Supabase pgvector)
+            </div>
+            <div className="flex gap-3 pt-1">
               {[
                 {
                   Icon: Github,
                   href: "https://github.com/SudoAnirudh/Hirenix",
+                  label: "GitHub",
                 },
-                { Icon: Twitter, href: "#" },
-                { Icon: Linkedin, href: "#" },
-              ].map(({ Icon, href }, i) => (
+                { Icon: Twitter, href: "#", label: "Twitter" },
+                { Icon: Linkedin, href: "#", label: "LinkedIn" },
+              ].map(({ Icon, href, label }, i) => (
                 <Link
                   key={i}
                   href={href}
-                  className="w-12 h-12 rounded-2xl bg-background/60 border border-border flex items-center justify-center text-muted-foreground transition-all"
+                  aria-label={label}
+                  className="w-10 h-10 rounded-md bg-zinc-900 border border-zinc-800 hover:border-zinc-600 flex items-center justify-center text-zinc-400 hover:text-zinc-100 transition-colors"
                 >
-                  <Icon size={22} />
+                  <Icon size={18} />
                 </Link>
               ))}
             </div>
@@ -582,10 +594,10 @@ export const Footer = () => {
 
           {footerSections.map((section) => (
             <div key={section.title}>
-              <h4 className="text-foreground font-black uppercase tracking-[0.2em] text-sm mb-8">
+              <h4 className="text-zinc-100 font-mono font-bold uppercase tracking-widest text-xs mb-6">
                 {section.title}
               </h4>
-              <ul className="flex flex-col gap-5">
+              <ul className="flex flex-col gap-3.5">
                 {section.links.map((link) => {
                   const isProduct = section.title === "Product";
                   return (
@@ -596,14 +608,14 @@ export const Footer = () => {
                             e.preventDefault();
                             setSelectedProduct(link.name);
                           }}
-                          className="text-muted-foreground hover:text-brand-blue transition-colors text-sm font-bold uppercase tracking-widest flex items-center group text-left cursor-pointer pointer-events-auto bg-transparent border-none p-0 outline-none"
+                          className="text-zinc-400 hover:text-zinc-100 transition-colors text-xs font-mono tracking-wider flex items-center group text-left cursor-pointer pointer-events-auto bg-transparent border-none p-0 outline-none"
                         >
                           {link.name}
                         </button>
                       ) : (
                         <Link
                           href={link.href}
-                          className="text-muted-foreground transition-colors text-sm font-bold uppercase tracking-widest flex items-center group"
+                          className="text-zinc-400 hover:text-zinc-100 transition-colors text-xs font-mono tracking-wider flex items-center group"
                         >
                           {link.name}
                         </Link>
@@ -616,40 +628,37 @@ export const Footer = () => {
           ))}
         </div>
 
-        <div className="pt-12 border-t border-border flex flex-col md:flex-row justify-between items-center gap-8">
-          <div className="flex flex-col md:flex-row items-center gap-2 md:gap-4 text-sm font-bold text-muted-foreground tracking-widest">
+        <div className="pt-8 border-t border-zinc-800 flex flex-col md:flex-row justify-between items-center gap-6">
+          <div className="flex flex-col md:flex-row items-center gap-2 md:gap-4 font-mono text-xs text-zinc-400">
             <span>© {currentYear} Hirenix. All rights reserved.</span>
-            <span className="hidden md:block text-border">|</span>
+            <span className="hidden md:block text-zinc-700">|</span>
             <Link
               href="https://github.com/SudoAnirudh"
-              className="flex items-center gap-2 text-muted-foreground transition-colors group"
+              className="flex items-center gap-1.5 text-zinc-400 hover:text-zinc-100 transition-colors"
             >
               Engineered by Anirudh S
-              <ExternalLink
-                size={12}
-                className="opacity-0 transition-opacity"
-              />
+              <ExternalLink size={12} />
             </Link>
           </div>
 
-          <div className="flex gap-4 items-center">
+          <div className="flex gap-4 items-center font-mono text-xs">
             <Link
               href="/terms"
-              className="text-xs font-medium text-muted-foreground transition-colors"
+              className="text-zinc-400 hover:text-zinc-100 transition-colors"
             >
               Terms
             </Link>
-            <span className="text-border text-xs">•</span>
+            <span className="text-zinc-700">•</span>
             <Link
               href="/privacy"
-              className="text-xs font-medium text-muted-foreground transition-colors"
+              className="text-zinc-400 hover:text-zinc-100 transition-colors"
             >
               Privacy
             </Link>
-            <span className="text-border text-xs">•</span>
+            <span className="text-zinc-700">•</span>
             <Link
               href="/security"
-              className="text-xs font-medium text-muted-foreground transition-colors"
+              className="text-zinc-400 hover:text-zinc-100 transition-colors"
             >
               Security
             </Link>
