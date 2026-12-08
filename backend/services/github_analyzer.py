@@ -1,14 +1,17 @@
 import httpx
 import logging
 import re
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import List, Dict, Tuple, Optional
 from config import settings
-from models.github import GitHubAnalysisResponse, GitHubMetrics, RepoMetric
+from models.github import GitHubAnalysisResponse, GitHubMetrics, RepoMetric, SignalEvidence
 from utils.scoring_weights import GPI_CATEGORY_WEIGHTS
 from services.groq_client import invoke_groq_llm
 
 GITHUB_API = "https://api.github.com"
+SCORING_VERSION = "2.0.0"
+MAX_TREE_ENTRIES = 1000
 logger = logging.getLogger("hirenix.github")
 
 SEMANTIC_PREFIX_PATTERN = re.compile(
@@ -40,32 +43,161 @@ def _auth_headers() -> dict:
     return headers
 
 
-async def _inspect_repo_quality(
-    client: httpx.AsyncClient, username: str, repo_name: str
-) -> Tuple[bool, float, float, float, bool, float, float, bool, bool, bool]:
-    """
-    Inspect a flagship repository for:
-    - has_tests (bool)
-    - dependency_health_score (float 0-100)
-    - semantic_commit_ratio (float 0-100)
-    - atomic_commit_ratio (float 0-100)
-    - uses_branches (bool)
-    - docstring_score (float 0-100)
-    - type_safety_score (float 0-100)
-    - has_secrets_risk (bool)
-    - has_dockerfile (bool)
-    - has_ci_workflow (bool)
-    """
-    has_tests = False
-    dep_health = 50.0
-    semantic_ratio = 50.0
-    atomic_ratio = 50.0
-    uses_branches = False
-    docstring_score = 50.0
-    type_safety_score = 50.0
-    has_secrets_risk = False
-    has_dockerfile = False
-    has_ci_workflow = False
+TEST_INFRA_FILES = {
+    "pytest.ini",
+    "conftest.py",
+    "jest.config.js",
+    "jest.config.ts",
+    "jest.config.mjs",
+    "jest.config.cjs",
+    "vitest.config.js",
+    "vitest.config.ts",
+    "vitest.config.mjs",
+    "vitest.config.cjs",
+    "cypress.config.js",
+    "cypress.config.ts",
+    "cypress.config.mjs",
+    "cypress.config.cjs",
+    "playwright.config.js",
+    "playwright.config.ts",
+    "phpunit.xml",
+    "phpunit.xml.dist",
+    "karma.conf.js",
+    ".mocharc.json",
+    ".mocharc.yml",
+}
+TEST_DIR_NAMES = {"test", "tests", "__tests__", "spec", "specs", "e2e", "androidtest"}
+CI_EXACT_PATHS = {
+    ".gitlab-ci.yml",
+    ".circleci/config.yml",
+    "jenkinsfile",
+    "azure-pipelines.yml",
+    ".travis.yml",
+    "bitbucket-pipelines.yml",
+}
+MANIFEST_FILES = {
+    "package.json",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "yarn.lock",
+    "requirements.txt",
+    "requirements-dev.txt",
+    "pyproject.toml",
+    "pipfile",
+    "poetry.lock",
+    "cargo.toml",
+    "go.mod",
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts",
+}
+CODE_EXTENSIONS = (".py", ".ts", ".tsx", ".js", ".go", ".java", ".kt", ".cpp")
+
+
+@dataclass
+class RepoQualityResult:
+    has_tests: bool = False
+    dependency_health_score: Optional[float] = None
+    semantic_ratio: float = 50.0
+    atomic_ratio: float = 50.0
+    uses_branches: bool = False
+    docstring_score: float = 50.0
+    type_safety_score: float = 50.0
+    has_secrets_risk: bool = False
+    has_dockerfile: bool = False
+    has_ci_workflow: bool = False
+    signals: Dict[str, SignalEvidence] = field(default_factory=dict)
+
+
+def _is_test_file_path(path_lower: str, filename_lower: str) -> bool:
+    if filename_lower.endswith(".py") and (
+        filename_lower.startswith("test_") or filename_lower.endswith("_test.py")
+    ):
+        return True
+    if any(
+        filename_lower.endswith(suffix)
+        for suffix in (
+            ".test.js",
+            ".test.jsx",
+            ".test.ts",
+            ".test.tsx",
+            ".spec.js",
+            ".spec.jsx",
+            ".spec.ts",
+            ".spec.tsx",
+        )
+    ):
+        return True
+    if filename_lower.endswith("_test.go"):
+        return True
+    if (
+        filename_lower.endswith((".java", ".kt"))
+        and ("/src/test/" in f"/{path_lower}" or "/src/androidtest/" in f"/{path_lower}")
+        and any(
+            filename_lower.removesuffix(".java").removesuffix(".kt").endswith(suf)
+            for suf in ("test", "tests", "spec")
+        )
+    ):
+        return True
+    if filename_lower.endswith(".rs") and "/tests/" in f"/{path_lower}":
+        return True
+    return False
+
+
+def _is_ci_workflow_path(path_lower: str, filename_lower: str) -> bool:
+    if path_lower.startswith(".github/workflows/") and filename_lower.endswith((".yml", ".yaml")):
+        return True
+    if path_lower in CI_EXACT_PATHS or filename_lower in {"jenkinsfile", ".gitlab-ci.yml", "azure-pipelines.yml", ".travis.yml", "bitbucket-pipelines.yml"}:
+        return True
+    return False
+
+
+def _is_container_file(filename_lower: str) -> bool:
+    return (
+        filename_lower == "dockerfile"
+        or filename_lower.startswith("dockerfile.")
+        or filename_lower.endswith(".dockerfile")
+        or filename_lower in {"docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"}
+    )
+
+
+async def _fetch_repo_tree(
+    client: httpx.AsyncClient,
+    username: str,
+    repo_name: str,
+    default_branch: Optional[str],
+) -> Tuple[List[Dict], str, Optional[str]]:
+    """Fetch recursive Git tree capped at MAX_TREE_ENTRIES, falling back to root /contents."""
+    branches_to_try = [default_branch] if default_branch else ["main", "master"]
+    for branch in branches_to_try:
+        try:
+            tree_r = await client.get(
+                f"{GITHUB_API}/repos/{username}/{repo_name}/git/trees/{branch}",
+                params={"recursive": 1},
+                headers=_auth_headers(),
+                timeout=8.0,
+            )
+            if tree_r.status_code == 200:
+                data = tree_r.json()
+                raw_tree = data.get("tree", []) if isinstance(data, dict) else []
+                if isinstance(raw_tree, list):
+                    entries = [
+                        {
+                            "path": item.get("path", ""),
+                            "type": item.get("type", "blob"),
+                            "url": item.get("url"),
+                        }
+                        for item in raw_tree[:MAX_TREE_ENTRIES]
+                        if isinstance(item, dict) and item.get("path")
+                    ]
+                    reason = (
+                        f"Tree truncated at {MAX_TREE_ENTRIES} entries."
+                        if data.get("truncated") or len(raw_tree) > MAX_TREE_ENTRIES
+                        else None
+                    )
+                    return entries, "tree", reason
+        except Exception as exc:
+            logger.debug(f"Git tree fetch failed for {repo_name}@{branch}: {exc}")
 
     try:
         r = await client.get(
@@ -75,112 +207,173 @@ async def _inspect_repo_quality(
         )
         if r.status_code == 200:
             contents = r.json()
-            file_names = [item.get("name", "").lower() for item in contents if isinstance(item, dict)]
-            
-            # Check dockerfile & CI workflows
-            if any(d in file_names for d in ["dockerfile", "docker-compose.yml", "docker-compose.yaml"]):
-                has_dockerfile = True
-            if ".github" in file_names or ".gitlab-ci.yml" in file_names:
-                has_ci_workflow = True
-
-            # Check tests
-            test_indicators = {"test", "tests", "__tests__", "spec", "e2e", "cypress", "pytest"}
-            if any(name in test_indicators or name.startswith("test") for name in file_names):
-                has_tests = True
-
-            # Dependency health check
-            if "package.json" in file_names:
-                pkg_r = await client.get(
-                    f"{GITHUB_API}/repos/{username}/{repo_name}/contents/package.json",
-                    headers=_auth_headers(),
-                    timeout=5.0,
+            if isinstance(contents, list):
+                entries = [
+                    {
+                        "path": item.get("name", ""),
+                        "type": "blob" if item.get("type") == "file" else "tree",
+                        "url": item.get("url"),
+                    }
+                    for item in contents
+                    if isinstance(item, dict) and item.get("name")
+                ]
+                return (
+                    entries,
+                    "contents_fallback",
+                    "Recursive Git tree unavailable; inspected root contents only.",
                 )
-                if pkg_r.status_code == 200:
-                    import json, base64
-                    try:
-                        content_b64 = pkg_r.json().get("content", "")
-                        pkg_data = json.loads(base64.b64decode(content_b64).decode("utf-8"))
-                        deps = pkg_data.get("dependencies", {})
-                        dev_deps = pkg_data.get("devDependencies", {})
-                        total_deps = len(deps) + len(dev_deps)
-                        if total_deps == 0:
-                            dep_health = 60.0
-                        elif 1 <= total_deps <= 35:
-                            dep_health = 90.0
-                        elif 36 <= total_deps <= 60:
-                            dep_health = 70.0
-                        else:
-                            dep_health = 45.0
-                    except Exception:
-                        dep_health = 60.0
-            elif "requirements.txt" in file_names:
-                req_r = await client.get(
-                    f"{GITHUB_API}/repos/{username}/{repo_name}/contents/requirements.txt",
-                    headers=_auth_headers(),
-                    timeout=5.0,
-                )
-                if req_r.status_code == 200:
-                    import base64
-                    try:
-                        content = base64.b64decode(req_r.json().get("content", "")).decode("utf-8")
-                        lines = [l.strip() for l in content.splitlines() if l.strip() and not l.startswith("#")]
-                        if lines:
-                            pinned = sum(1 for l in lines if "==" in l)
-                            dep_health = round((pinned / len(lines)) * 100.0, 1)
-                        else:
-                            dep_health = 70.0
-                    except Exception:
-                        dep_health = 60.0
-            elif any(d in file_names for d in ["cargo.toml", "go.mod", "pyproject.toml"]):
-                dep_health = 85.0
+    except Exception as exc:
+        logger.debug(f"Root contents fallback failed for {repo_name}: {exc}")
 
-            # 3. Code Health, Type Safety & Secret Scanning on sample source files
-            sample_code_files = [
-                item for item in contents 
-                if isinstance(item, dict) and item.get("type") == "file" and 
-                any(item.get("name", "").lower().endswith(ext) for ext in [".py", ".ts", ".tsx", ".js", ".go", ".java", ".cpp"])
-            ]
-            
-            doc_hits = 0
-            type_hits = 0
-            scanned_files = 0
+    return [], "unknown", "Repository tree could not be retrieved from GitHub API."
 
-            for sample_file in sample_code_files[:3]:
-                scanned_files += 1
-                try:
-                    f_resp = await client.get(
-                        sample_file.get("url", ""),
-                        headers=_auth_headers(),
-                        timeout=5.0,
-                    )
-                    if f_resp.status_code == 200:
-                        import base64
-                        code_txt = base64.b64decode(f_resp.json().get("content", "")).decode("utf-8", errors="ignore")
-                        
-                        # Docstring check
-                        if '"""' in code_txt or "'''" in code_txt or "/**" in code_txt:
-                            doc_hits += 1
 
-                        # Type safety check
-                        if any(pattern in code_txt for pattern in ["interface ", "type ", ": string", ": number", "def ", "-> ", ": List[", ": Dict["]):
-                            type_hits += 1
+def _evaluate_tree_signals(
+    entries: List[Dict],
+    source_status: str,
+    source_reason: Optional[str],
+) -> Dict[str, SignalEvidence]:
+    if source_status == "unknown":
+        return {
+            "test_infrastructure": SignalEvidence(status="unknown", reason=source_reason),
+            "test_files": SignalEvidence(status="unknown", reason=source_reason),
+            "ci_workflow": SignalEvidence(status="unknown", reason=source_reason),
+            "container_config": SignalEvidence(status="unknown", reason=source_reason),
+            "dependency_manifest": SignalEvidence(status="unknown", reason=source_reason),
+            "dependency_health": SignalEvidence(
+                status="not_checked",
+                reason="Dependency vulnerability/freshness audit not performed; tree unavailable.",
+            ),
+        }
 
-                        # Secret scanner check
-                        for sec_pat in SECRET_PATTERNS:
-                            if sec_pat.search(code_txt):
-                                has_secrets_risk = True
-                                break
-                except Exception:
-                    pass
+    test_infra_ev: List[str] = []
+    test_files_ev: List[str] = []
+    ci_ev: List[str] = []
+    container_ev: List[str] = []
+    manifest_ev: List[str] = []
 
-            if scanned_files > 0:
-                docstring_score = round((doc_hits / scanned_files) * 100.0, 1)
-                type_safety_score = round((type_hits / scanned_files) * 100.0, 1)
+    for entry in entries:
+        path = entry["path"]
+        path_lower = path.lower()
+        parts_lower = path_lower.split("/")
+        filename_lower = parts_lower[-1]
+        is_blob = entry.get("type") == "blob"
 
-    except Exception as e:
-        logger.debug(f"Repo contents quality check failed for {repo_name}: {e}")
+        if any(part in TEST_DIR_NAMES for part in (parts_lower if not is_blob else parts_lower[:-1])):
+            if len(test_infra_ev) < 5:
+                # Record the test directory or config file path
+                test_infra_ev.append(path)
+        elif is_blob and filename_lower in TEST_INFRA_FILES:
+            if len(test_infra_ev) < 5:
+                test_infra_ev.append(path)
 
-    # 4. Check recent commits for Git Hygiene
+        if is_blob and _is_test_file_path(path_lower, filename_lower):
+            if len(test_files_ev) < 5:
+                test_files_ev.append(path)
+
+        if is_blob and _is_ci_workflow_path(path_lower, filename_lower):
+            if len(ci_ev) < 5:
+                ci_ev.append(path)
+
+        if is_blob and _is_container_file(filename_lower):
+            if len(container_ev) < 5:
+                container_ev.append(path)
+
+        if is_blob and filename_lower in MANIFEST_FILES:
+            if len(manifest_ev) < 5:
+                manifest_ev.append(path)
+
+    missing_status = "unknown" if source_status == "contents_fallback" else "not_detected"
+    missing_reason = source_reason if source_status == "contents_fallback" else None
+
+    def _build(ev: List[str]) -> SignalEvidence:
+        if ev:
+            return SignalEvidence(status="detected", evidence=ev, reason=source_reason)
+        return SignalEvidence(status=missing_status, evidence=[], reason=missing_reason)
+
+    return {
+        "test_infrastructure": _build(test_infra_ev),
+        "test_files": _build(test_files_ev),
+        "ci_workflow": _build(ci_ev),
+        "container_config": _build(container_ev),
+        "dependency_manifest": _build(manifest_ev),
+        "dependency_health": SignalEvidence(
+            status="not_checked",
+            evidence=manifest_ev[:3],
+            reason="No vulnerability or freshness audit source configured; dependency count is not used as a health metric.",
+        ),
+    }
+
+
+async def _inspect_repo_quality(
+    client: httpx.AsyncClient,
+    username: str,
+    repo_name: str,
+    default_branch: Optional[str] = None,
+) -> RepoQualityResult:
+    """Inspect a flagship repository using recursive tree evidence and commit history."""
+    entries, source_status, source_reason = await _fetch_repo_tree(
+        client, username, repo_name, default_branch
+    )
+    signals = _evaluate_tree_signals(entries, source_status, source_reason)
+
+    has_tests = (
+        signals["test_infrastructure"].status == "detected"
+        or signals["test_files"].status == "detected"
+    )
+    has_dockerfile = signals["container_config"].status == "detected"
+    has_ci_workflow = signals["ci_workflow"].status == "detected"
+
+    docstring_score = 50.0
+    type_safety_score = 50.0
+    has_secrets_risk = False
+    semantic_ratio = 50.0
+    atomic_ratio = 50.0
+    uses_branches = False
+
+    sample_code_files = [
+        entry for entry in entries
+        if entry.get("type") == "blob" and entry.get("path", "").lower().endswith(CODE_EXTENSIONS)
+    ]
+
+    doc_hits = 0
+    type_hits = 0
+    scanned_files = 0
+
+    for sample_file in sample_code_files[:3]:
+        scanned_files += 1
+        try:
+            file_url = sample_file.get("url") or f"{GITHUB_API}/repos/{username}/{repo_name}/contents/{sample_file['path']}"
+            f_resp = await client.get(
+                file_url,
+                headers=_auth_headers(),
+                timeout=5.0,
+            )
+            if f_resp.status_code == 200:
+                import base64
+                code_txt = base64.b64decode(f_resp.json().get("content", "")).decode("utf-8", errors="ignore")
+
+                if '"""' in code_txt or "'''" in code_txt or "/**" in code_txt:
+                    doc_hits += 1
+
+                if any(
+                    pattern in code_txt
+                    for pattern in ["interface ", "type ", ": string", ": number", "def ", "-> ", ": List[", ": Dict["]
+                ):
+                    type_hits += 1
+
+                for sec_pat in SECRET_PATTERNS:
+                    if sec_pat.search(code_txt):
+                        has_secrets_risk = True
+                        break
+        except Exception:
+            pass
+
+    if scanned_files > 0:
+        docstring_score = round((doc_hits / scanned_files) * 100.0, 1)
+        type_safety_score = round((type_hits / scanned_files) * 100.0, 1)
+
+    # Check recent commits for Git Hygiene
     try:
         commits_r = await client.get(
             f"{GITHUB_API}/repos/{username}/{repo_name}/commits",
@@ -215,17 +408,18 @@ async def _inspect_repo_quality(
     except Exception as e:
         logger.debug(f"Commits inspection failed for {repo_name}: {e}")
 
-    return (
-        has_tests,
-        dep_health,
-        semantic_ratio,
-        atomic_ratio,
-        uses_branches,
-        docstring_score,
-        type_safety_score,
-        has_secrets_risk,
-        has_dockerfile,
-        has_ci_workflow,
+    return RepoQualityResult(
+        has_tests=has_tests,
+        dependency_health_score=None,
+        semantic_ratio=semantic_ratio,
+        atomic_ratio=atomic_ratio,
+        uses_branches=uses_branches,
+        docstring_score=docstring_score,
+        type_safety_score=type_safety_score,
+        has_secrets_risk=has_secrets_risk,
+        has_dockerfile=has_dockerfile,
+        has_ci_workflow=has_ci_workflow,
+        signals=signals,
     )
 
 
@@ -459,42 +653,22 @@ async def analyze_github_profile(
 
             lifespan_days_list.append(lifespan_days)
 
-            (
-                has_tests,
-                dep_health,
-                sem_ratio,
-                atom_ratio,
-                uses_branches,
-                doc_score,
-                type_score,
-                has_sec_risk,
-                has_docker,
-                has_ci_wf,
-            ) = (False, 50.0, 50.0, 50.0, False, 50.0, 50.0, False, False, False)
-
+            quality = RepoQualityResult()
             if is_flagship:
-                (
-                    has_tests,
-                    dep_health,
-                    sem_ratio,
-                    atom_ratio,
-                    uses_branches,
-                    doc_score,
-                    type_score,
-                    has_sec_risk,
-                    has_docker,
-                    has_ci_wf,
-                ) = await _inspect_repo_quality(client, username, r_name)
+                quality = await _inspect_repo_quality(
+                    client, username, r_name, default_branch=r.get("default_branch")
+                )
 
-                if has_tests:
+                if quality.has_tests:
                     tested_flagship_count += 1
-                dep_health_scores.append(dep_health)
-                semantic_commit_ratios.append(sem_ratio)
-                atomic_commit_ratios.append(atom_ratio)
-                branching_flags.append(uses_branches)
-                docstring_scores.append(doc_score)
-                type_safety_scores.append(type_score)
-                secrets_detected_flags.append(has_sec_risk)
+                if quality.dependency_health_score is not None:
+                    dep_health_scores.append(quality.dependency_health_score)
+                semantic_commit_ratios.append(quality.semantic_ratio)
+                atomic_commit_ratios.append(quality.atomic_ratio)
+                branching_flags.append(quality.uses_branches)
+                docstring_scores.append(quality.docstring_score)
+                type_safety_scores.append(quality.type_safety_score)
+                secrets_detected_flags.append(quality.has_secrets_risk)
 
             repo_metrics.append(
                 RepoMetric(
@@ -505,22 +679,28 @@ async def analyze_github_profile(
                     stars=r.get("stargazers_count", 0),
                     forks=r.get("forks_count", 0),
                     has_readme=bool(r.get("description") or r.get("has_wiki")),
-                    has_ci=has_ci_wf or bool(r.get("has_downloads", True)),
+                    has_ci=quality.has_ci_workflow,
                     has_deployment=bool(r.get("homepage")),
                     size_kb=r.get("size", 0),
                     commits_last_90_days=commits_count,
                     is_fork=r.get("fork", False),
-                    has_tests=has_tests,
-                    dependency_health_score=round(dep_health, 1),
+                    has_tests=quality.has_tests,
+                    dependency_health_score=(
+                        round(quality.dependency_health_score, 1)
+                        if quality.dependency_health_score is not None
+                        else None
+                    ),
                     maintenance_lifespan_days=lifespan_days,
-                    semantic_commit_ratio=round(sem_ratio, 1),
-                    atomic_commit_ratio=round(atom_ratio, 1),
-                    uses_branches=uses_branches,
-                    docstring_score=round(doc_score, 1),
-                    type_safety_score=round(type_score, 1),
-                    has_secrets_risk=has_sec_risk,
-                    has_dockerfile=has_docker,
-                    has_ci_workflow=has_ci_wf,
+                    semantic_commit_ratio=round(quality.semantic_ratio, 1),
+                    atomic_commit_ratio=round(quality.atomic_ratio, 1),
+                    uses_branches=quality.uses_branches,
+                    docstring_score=round(quality.docstring_score, 1),
+                    type_safety_score=round(quality.type_safety_score, 1),
+                    has_secrets_risk=quality.has_secrets_risk,
+                    has_dockerfile=quality.has_dockerfile,
+                    has_ci_workflow=quality.has_ci_workflow,
+                    scoring_version=SCORING_VERSION,
+                    signals=quality.signals,
                 )
             )
 
@@ -528,9 +708,11 @@ async def analyze_github_profile(
         testing_density_score = round(
             (tested_flagship_count / max(1, len(flagship_repos))) * 100.0, 1
         )
-        avg_dep_health = round(
-            sum(dep_health_scores) / max(1, len(dep_health_scores)), 1
-        ) if dep_health_scores else 65.0
+        avg_dep_health: Optional[float] = (
+            round(sum(dep_health_scores) / len(dep_health_scores), 1)
+            if dep_health_scores
+            else None
+        )
 
         avg_docstring_score = round(
             sum(docstring_scores) / max(1, len(docstring_scores)), 1
@@ -542,12 +724,18 @@ async def analyze_github_profile(
 
         security_clean_score = 100.0 if not any(secrets_detected_flags) else 30.0
 
+        weighted_parts = [
+            (stack_focus_score, 0.25),
+            (testing_density_score, 0.25),
+            (avg_docstring_score, 0.15),
+            (avg_type_safety_score, 0.15),
+        ]
+        if avg_dep_health is not None:
+            weighted_parts.append((avg_dep_health, 0.20))
+
+        total_weight = sum(w for _, w in weighted_parts)
         code_quality_score = round(
-            stack_focus_score * 0.25
-            + testing_density_score * 0.25
-            + avg_dep_health * 0.20
-            + avg_docstring_score * 0.15
-            + avg_type_safety_score * 0.15,
+            sum(val * (w / total_weight) for val, w in weighted_parts),
             1,
         )
 
@@ -661,6 +849,45 @@ async def analyze_github_profile(
         )
         gpi_score = round(gpi, 1)
 
+        # Aggregate evidence summary across inspected flagship repos
+        signal_summary: Dict[str, SignalEvidence] = {}
+        for sig_key in (
+            "test_infrastructure",
+            "test_files",
+            "ci_workflow",
+            "container_config",
+            "dependency_manifest",
+            "dependency_health",
+        ):
+            sig_list = [rm.signals[sig_key] for rm in repo_metrics if sig_key in rm.signals]
+            if not sig_list:
+                signal_summary[sig_key] = SignalEvidence(
+                    status="not_checked",
+                    reason="No flagship repositories inspected.",
+                )
+                continue
+            detected_ev = [
+                f"{rm.name}:{ev}"
+                for rm in repo_metrics
+                if sig_key in rm.signals and rm.signals[sig_key].status == "detected"
+                for ev in rm.signals[sig_key].evidence
+            ]
+            if detected_ev:
+                signal_summary[sig_key] = SignalEvidence(status="detected", evidence=detected_ev[:10])
+            elif any(s.status == "not_checked" for s in sig_list):
+                signal_summary[sig_key] = SignalEvidence(
+                    status="not_checked",
+                    evidence=[ev for s in sig_list for ev in s.evidence][:5],
+                    reason=next((s.reason for s in sig_list if s.reason), None),
+                )
+            elif any(s.status == "unknown" for s in sig_list):
+                signal_summary[sig_key] = SignalEvidence(
+                    status="unknown",
+                    reason=next((s.reason for s in sig_list if s.reason), None),
+                )
+            else:
+                signal_summary[sig_key] = SignalEvidence(status="not_detected")
+
         metrics = GitHubMetrics(
             total_repos=len(eval_repos),
             total_stars=total_original_stars,
@@ -696,16 +923,19 @@ async def analyze_github_profile(
             project_depth_score=round(min(100.0, (avg_lifespan_days / 180.0) * 100.0), 1),
             stack_diversity_score=round(min(100.0, (len(languages) / 6.0) * 100.0), 1),
             production_readiness_score=code_quality_score,
+            scoring_version=SCORING_VERSION,
+            signal_summary=signal_summary,
         )
 
         # ─── AI Deep Dive ────────────────────────────────────────────────────────
         ai_summary = "AI analysis could not be generated."
         if settings.groq_api_key:
+            dep_health_label = f"{avg_dep_health}/100" if avg_dep_health is not None else "Not checked"
             prompt = f"""
             Analyze this GitHub profile for developer '{username}' targeted as a {target_role.upper()} engineer:
             - Role Benchmark: {target_role.upper()}
             - Original Repos Isolated: {original_repos_count} of {total_repos_scanned} total repos.
-            - Code Quality & Architecture ({code_quality_score}/100): Testing density {testing_density_score}%, Docstring coverage {avg_docstring_score}%, Type safety {avg_type_safety_score}%, Dependency health {avg_dep_health}/100, Security clean score {security_clean_score}/100.
+            - Code Quality & Architecture ({code_quality_score}/100): Testing density {testing_density_score}%, Docstring coverage {avg_docstring_score}%, Type safety {avg_type_safety_score}%, Dependency health {dep_health_label}, Security clean score {security_clean_score}/100.
             - Workflow & Git Hygiene ({git_hygiene_score}/100): Semantic commits {avg_semantic_ratio}%, Atomic commits {avg_atomic_ratio}%.
             - Open Source & Collaboration ({collaboration_score}/100): Merged PRs {merged_external_prs}, Open PRs {open_external_prs}, Reputable repos (>100 stars) {reputable_repos_contributed}.
             - Project Longevity & Impact ({longevity_impact_score}/100): Avg project maintenance lifespan {avg_lifespan_days} days.

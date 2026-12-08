@@ -32,7 +32,8 @@ async def run_live_test(username: str, role: str = "fullstack"):
         print(f"   └─ Docstring Coverage: {m.docstring_coverage_score}%")
         print(f"   └─ Type Safety Score: {m.type_safety_score}%")
         print(f"   └─ Security Clean Score: {m.security_clean_score}/100")
-        print(f"   └─ Avg Dependency Health: {m.dependency_health_score}/100")
+        dep_str = f"{m.dependency_health_score}/100" if m.dependency_health_score is not None else "Not checked"
+        print(f"   └─ Avg Dependency Health: {dep_str}")
         
         print(f"2. Workflow & Git Hygiene Score: {m.git_hygiene_score}/100")
         print(f"   └─ Semantic Commit Ratio: {m.semantic_commit_ratio}%")
@@ -58,7 +59,8 @@ async def run_live_test(username: str, role: str = "fullstack"):
             print(f"    - Docstrings: {r.docstring_score}% | Type Safety: {r.type_safety_score}%")
             print(f"    - Secrets Risk Detected: {r.has_secrets_risk}")
             print(f"    - Dockerfile: {r.has_dockerfile} | CI Workflow: {r.has_ci_workflow}")
-            print(f"    - Dependency Health Score: {r.dependency_health_score}/100")
+            dep_repo_str = f"{r.dependency_health_score}/100" if r.dependency_health_score is not None else "Not checked"
+            print(f"    - Dependency Health Score: {dep_repo_str}")
             print(f"    - Semantic Commit Ratio: {r.semantic_commit_ratio}%\n")
 
         print("--- 🤖 AI FORENSIC ASSESSMENT ---")

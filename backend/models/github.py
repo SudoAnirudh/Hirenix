@@ -8,6 +8,12 @@ class GitHubAnalysisRequest(BaseModel):
     target_role: Optional[str] = Field("fullstack", pattern=r"^(fullstack|frontend|backend|ml_ai)$")
 
 
+class SignalEvidence(BaseModel):
+    status: str  # "detected" | "not_detected" | "unknown" | "not_checked"
+    evidence: List[str] = Field(default_factory=list)
+    reason: Optional[str] = None
+
+
 class RepoMetric(BaseModel):
     name: str
     description: Optional[str]
@@ -22,7 +28,7 @@ class RepoMetric(BaseModel):
     commits_last_90_days: int
     is_fork: bool = False
     has_tests: bool = False
-    dependency_health_score: float = 50.0
+    dependency_health_score: Optional[float] = None
     maintenance_lifespan_days: int = 0
     semantic_commit_ratio: float = 0.0
     atomic_commit_ratio: float = 0.0
@@ -32,6 +38,8 @@ class RepoMetric(BaseModel):
     has_secrets_risk: bool = False
     has_dockerfile: bool = False
     has_ci_workflow: bool = False
+    scoring_version: str = "2.0.0"
+    signals: Dict[str, SignalEvidence] = Field(default_factory=dict)
 
 
 class GitHubMetrics(BaseModel):
@@ -53,7 +61,7 @@ class GitHubMetrics(BaseModel):
     total_repos_scanned: int = 0
     stack_focus_score: float = 50.0
     testing_density_score: float = 0.0
-    dependency_health_score: float = 50.0
+    dependency_health_score: Optional[float] = None
     semantic_commit_ratio: float = 0.0
     atomic_commit_ratio: float = 0.0
     branching_hygiene_score: float = 50.0
@@ -73,6 +81,8 @@ class GitHubMetrics(BaseModel):
     stack_diversity_score: float = 50.0
     production_readiness_score: float = 50.0
     ai_summary: Optional[str] = None
+    scoring_version: str = "2.0.0"
+    signal_summary: Dict[str, SignalEvidence] = Field(default_factory=dict)
 
 
 class GitHubAnalysisResponse(BaseModel):
