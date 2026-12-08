@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Toaster } from "sonner";
 import { Analytics } from "@vercel/analytics/next";
+import { MaintenanceOverlay } from "@/components/MaintenanceOverlay";
 import "../styles/globals.css";
 
 export const metadata: Metadata = {
@@ -22,6 +23,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
+        <MaintenanceOverlay />
         {children}
         <Toaster theme="dark" position="bottom-right" richColors />
         <Analytics />
