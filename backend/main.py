@@ -81,4 +81,11 @@ async def start_scheduler():
     asyncio.create_task(periodic_db_keepalive())
 
 
+@app.on_event("shutdown")
+async def shutdown_auth_client():
+    from dependencies import close_auth_http_client
+
+    await close_auth_http_client()
+
+
 # End of main.py
