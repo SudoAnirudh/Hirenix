@@ -535,7 +535,7 @@
     "which-typed-array": "^1.1.20",
     "word-wrap": "^1.2.5",
     "wrap-ansi": "^9.0.2",
-    "ws": "^8.19.0",
+    "ws": "^8.23.1",
     "xml-name-validator": "^5.0.0",
     "xmlchars": "^2.2.0",
     "y18n": "^4.0.3",
