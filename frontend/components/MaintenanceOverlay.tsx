@@ -1,71 +1,13 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
 import { RefreshCw, ShieldCheck } from "lucide-react";
-
-const CODE_LINES = [
-  "const app = await hirenix.upgrade();",
-  "await verifyAllRoutes();",
-  'return { status: "ready" };',
-];
-
-const FULL_CODE = CODE_LINES.join("\n");
 
 const subscribeNoop = () => () => {};
 const getPreviewBypassClient = () =>
   new URLSearchParams(window.location.search).get("preview") === "true";
 const getPreviewBypassServer = () => false;
-
-function renderHighlightedLine(line: string, isLastVisible: boolean) {
-  // Simple deterministic token highlighting without external dependencies
-  const tokens = line.split(
-    /(\bconst\b|\bawait\b|\breturn\b|"ready"|hirenix|verifyAllRoutes|upgrade)/g,
-  );
-  return (
-    <>
-      {tokens.map((part, idx) => {
-        if (part === "const" || part === "await" || part === "return") {
-          return (
-            <span key={idx} className="text-amber-400">
-              {part}
-            </span>
-          );
-        }
-        if (part === '"ready"') {
-          return (
-            <span key={idx} className="text-emerald-400">
-              {part}
-            </span>
-          );
-        }
-        if (
-          part === "hirenix" ||
-          part === "verifyAllRoutes" ||
-          part === "upgrade"
-        ) {
-          return (
-            <span key={idx} className="text-zinc-100 font-semibold">
-              {part}
-            </span>
-          );
-        }
-        return (
-          <span key={idx} className="text-zinc-400">
-            {part}
-          </span>
-        );
-      })}
-      {isLastVisible && (
-        <motion.span
-          animate={{ opacity: [1, 0, 1] }}
-          transition={{ duration: 0.75, repeat: Infinity, ease: "linear" }}
-          className="ml-0.5 inline-block h-3.5 w-1.5 align-middle bg-amber-400"
-        />
-      )}
-    </>
-  );
-}
 
 export function MaintenanceOverlay() {
   const isMaintenanceEnv = process.env.NEXT_PUBLIC_MAINTENANCE_MODE !== "false";
@@ -76,7 +18,6 @@ export function MaintenanceOverlay() {
   );
 
   const isActive = isMaintenanceEnv && !isPreviewBypass;
-  const [charCount, setCharCount] = useState(0);
 
   useEffect(() => {
     if (!isActive) return;
@@ -87,22 +28,7 @@ export function MaintenanceOverlay() {
     };
   }, [isActive]);
 
-  useEffect(() => {
-    if (!isActive) return;
-    let timeoutId: ReturnType<typeof setTimeout>;
-    if (charCount < FULL_CODE.length) {
-      timeoutId = setTimeout(() => setCharCount((c) => c + 1), 42);
-    } else {
-      timeoutId = setTimeout(() => setCharCount(0), 2200);
-    }
-    return () => clearTimeout(timeoutId);
-  }, [isActive, charCount]);
-
   if (!isActive) return null;
-
-  const visibleText = FULL_CODE.slice(0, charCount);
-  const visibleLines = visibleText.split("\n");
-  const isBuildComplete = charCount >= FULL_CODE.length;
 
   return (
     <div
@@ -144,78 +70,58 @@ export function MaintenanceOverlay() {
       {/* Center Editorial Split */}
       <main className="relative z-10 flex-1 flex items-center justify-center px-6 sm:px-10 py-10">
         <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-12 items-center">
-          {/* Left: Developer Illustration + Overlapping Typewriter Code Editor */}
+          {/* Left: Developer Illustration with Diegetic Animations */}
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5, ease: "easeOut" }}
-            className="md:col-span-6 flex flex-col items-center"
+            className="md:col-span-6 flex items-center justify-center"
           >
             <motion.div
-              animate={{ y: [0, -5, 0] }}
+              animate={{ y: [0, -6, 0] }}
               transition={{
                 duration: 4.5,
                 repeat: Infinity,
                 ease: "easeInOut",
               }}
-              className="w-full max-w-[300px] sm:max-w-[320px] -mb-8 relative z-0"
+              className="relative w-full max-w-[340px] sm:max-w-[380px]"
             >
+              {/* Subtle Thinking Pulse Over the { } Bubble */}
+              <motion.div
+                animate={{
+                  opacity: [0.15, 0.55, 0.15],
+                  scale: [0.95, 1.08, 0.95],
+                }}
+                transition={{
+                  duration: 2.6,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+                className="pointer-events-none absolute top-[17%] left-[41%] h-14 w-16 rounded-xl bg-amber-400/15 blur-lg"
+                aria-hidden="true"
+              />
+
+              {/* Subtle Typing Screen Flicker Over the Laptop Area */}
+              <motion.div
+                animate={{
+                  opacity: [0.15, 0.45, 0.25, 0.5, 0.15],
+                }}
+                transition={{
+                  duration: 2.2,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+                className="pointer-events-none absolute top-[48%] left-[33%] h-16 w-20 rounded-full bg-amber-400/20 blur-xl"
+                aria-hidden="true"
+              />
+
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/maintenance-dev.jpg"
                 alt="Developer thinking and coding on a laptop"
-                className="w-full h-auto rounded-2xl mix-blend-lighten select-none pointer-events-none"
+                className="relative z-10 w-full h-auto rounded-2xl mix-blend-lighten select-none pointer-events-none"
               />
             </motion.div>
-
-            {/* Overlapping Real Typewriter Editor */}
-            <div className="relative z-10 w-full max-w-sm rounded-xl border border-zinc-800 bg-zinc-950/95 backdrop-blur-md overflow-hidden shadow-2xl">
-              <div className="flex items-center justify-between border-b border-zinc-800 bg-zinc-900/75 px-3.5 py-2.5">
-                <div className="flex items-center gap-2 font-mono text-[11px] text-zinc-200">
-                  <span className="text-amber-400">&lt;/&gt;</span>
-                  <span>hirenix.tsx</span>
-                </div>
-                <span className="font-mono text-[10px] text-zinc-500">
-                  branch: main
-                </span>
-              </div>
-
-              <div className="p-4 space-y-1.5 font-mono text-xs min-h-[92px]">
-                {CODE_LINES.map((_, idx) => {
-                  const lineText = visibleLines[idx] ?? "";
-                  const showLine = idx < visibleLines.length;
-                  const isLastVisible = idx === visibleLines.length - 1;
-                  return (
-                    <div
-                      key={idx}
-                      className="flex items-center gap-3 min-h-[20px]"
-                    >
-                      <span className="text-[10px] text-zinc-600 select-none w-4 shrink-0">
-                        0{idx + 1}
-                      </span>
-                      <div className="truncate">
-                        {showLine
-                          ? renderHighlightedLine(lineText, isLastVisible)
-                          : null}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="border-t border-zinc-800 bg-zinc-900/40 px-4 py-2 font-mono text-[11px] flex items-center justify-between">
-                <span
-                  className={
-                    isBuildComplete ? "text-emerald-400" : "text-amber-400"
-                  }
-                >
-                  {isBuildComplete
-                    ? "✓ checks passing"
-                    : "$ compiling update..."}
-                </span>
-                <span className="text-[10px] text-zinc-500">live</span>
-              </div>
-            </div>
           </motion.div>
 
           {/* Right: Editorial Copy & Action */}
