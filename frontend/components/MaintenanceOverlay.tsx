@@ -2,39 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
-import {
-  Terminal,
-  ShieldCheck,
-  RefreshCw,
-  ArrowUpRight,
-  FileSearch,
-  GitBranch,
-  Briefcase,
-  Mic,
-} from "lucide-react";
-
-const HIRENIX_FEATURES = [
-  {
-    name: "Resume Analysis",
-    desc: "ATS scoring & feedback",
-    icon: FileSearch,
-  },
-  {
-    name: "GitHub Insights",
-    desc: "Repository & code audit",
-    icon: GitBranch,
-  },
-  {
-    name: "Job Matching",
-    desc: "Skill gap & role fit",
-    icon: Briefcase,
-  },
-  {
-    name: "Mock Interviews",
-    desc: "Role-tailored practice",
-    icon: Mic,
-  },
-] as const;
+import { Terminal, ShieldCheck, RefreshCw, ArrowUpRight } from "lucide-react";
 
 const subscribeNoop = () => () => {};
 const getPreviewBypassClient = () =>
@@ -158,32 +126,6 @@ export function MaintenanceOverlay() {
                 className="h-full bg-amber-400"
               />
             </div>
-          </div>
-
-          {/* Hirenix Modules */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {HIRENIX_FEATURES.map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <motion.div
-                  key={item.name}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.08 + idx * 0.06, duration: 0.3 }}
-                  className="flex items-center gap-3 rounded border border-zinc-800 bg-zinc-900/40 px-3.5 py-2.5"
-                >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-zinc-800 bg-zinc-950 text-zinc-200">
-                    <Icon size={15} />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-zinc-100">
-                      {item.name}
-                    </div>
-                    <div className="text-[11px] text-zinc-400">{item.desc}</div>
-                  </div>
-                </motion.div>
-              );
-            })}
           </div>
 
           {/* Data Safety Notice */}
