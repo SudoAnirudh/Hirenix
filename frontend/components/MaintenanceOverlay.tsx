@@ -115,6 +115,35 @@ export function MaintenanceOverlay() {
                 aria-hidden="true"
               />
 
+              {/* Subtle Thinking Pulse Over the { } Bubble */}
+              <motion.div
+                animate={{
+                  opacity: [0.15, 0.55, 0.15],
+                  scale: [0.95, 1.08, 0.95],
+                }}
+                transition={{
+                  duration: 2.6,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+                className="pointer-events-none absolute top-[17%] left-[41%] h-14 w-16 rounded-xl bg-amber-400/15 blur-lg"
+                aria-hidden="true"
+              />
+
+              {/* Subtle Typing Screen Flicker Over the Laptop Area */}
+              <motion.div
+                animate={{
+                  opacity: [0.15, 0.45, 0.25, 0.5, 0.15],
+                }}
+                transition={{
+                  duration: 2.2,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+                className="pointer-events-none absolute top-[48%] left-[33%] h-16 w-20 rounded-full bg-amber-400/20 blur-xl"
+                aria-hidden="true"
+              />
+
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/maintenance-dev.jpg"
