@@ -104,7 +104,7 @@
     "convert-source-map": "^2.0.0",
     "cookie": "^1.1.1",
     "crelt": "^1.0.6",
-    "cross-spawn": "^7.0.6",
+    "cross-spawn": "^7.1.2",
     "css-tree": "^3.2.1",
     "csstype": "^3.2.3",
     "d3-array": "^3.2.4",
