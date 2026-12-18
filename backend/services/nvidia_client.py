@@ -116,5 +116,5 @@ async def stream_nvidia_llm(
         latency_ms = (time.time() - start_time) * 1000
         logger.error(f"Error in NVIDIA LLM streaming: {str(e)}")
         telemetry.track_call("nvidia_stream", success=False, latency_ms=latency_ms)
-        yield f"Error during streaming: {str(e)}"
+        yield "Error during streaming response."
 

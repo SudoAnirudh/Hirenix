@@ -284,7 +284,7 @@ class TestUploadValidation(unittest.IsolatedAsyncioTestCase):
         three_mb_pdf = b"%PDF-1.4\n" + (b"A" * (3 * 1024 * 1024)) + b"\n%%EOF"
         over_2mb_txt = b"B" * (MAX_JD_FILE_SIZE_BYTES + 10)
 
-        with patch("routers.job_match.parse_resume", new=MagicMock(return_value=([], "Valid resume text"))), \
+        with patch("routers.job_match.parse_resume", new=AsyncMock(return_value=([], "Valid resume text", {}))), \
              patch("routers.job_match.extract_pdf_text", return_value="PDF JD requirements") as mock_extract_pdf, \
              patch("routers.job_match.match_job_description", new=AsyncMock(return_value=dummy_match)) as mock_match:
 

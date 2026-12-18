@@ -114,7 +114,7 @@ async def match_job_upload(
     resume_content = await read_bounded_upload(resume_file, MAX_PDF_SIZE_BYTES)
     validate_pdf_bytes(resume_content, resume_file.filename)
 
-    _, resume_text = parse_resume(resume_content)
+    _, resume_text, _ = await parse_resume(resume_content)
     if not resume_text.strip():
         raise HTTPException(status_code=400, detail="Could not extract text from resume.")
 

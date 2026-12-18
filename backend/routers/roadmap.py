@@ -102,9 +102,9 @@ async def generate_roadmap(
         }).execute()
 
         return roadmap
+    except HTTPException:
+        raise
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         logger.error(f"Roadmap generation failed: {e}")
         raise HTTPException(status_code=500, detail="Roadmap generation failed.")
 

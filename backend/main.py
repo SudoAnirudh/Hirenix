@@ -63,27 +63,46 @@ async def start_scheduler():
     import asyncio
     from dependencies import get_supabase
 
+    existing_task = getattr(app.state, "keepalive_task", None)
+    if existing_task is not None and not existing_task.done():
+        logger.info("Database keep-alive task already running; skipping duplicate start.")
+        return
+
     async def periodic_db_keepalive():
         logger.info("Starting periodic database keep-alive background task (12-hour interval)...")
-        # Run shortly after startup
-        await asyncio.sleep(15)
-        while True:
-            try:
-                logger.info("Executing database keep-alive query...")
-                supabase_client = get_supabase()
-                supabase_client.table("profiles").select("id").limit(1).execute()
-                logger.info("Database keep-alive query completed successfully.")
-            except Exception as e:
-                logger.error(f"Error during database keep-alive query: {e}")
-            # Wait for 12 hours (43200 seconds)
-            await asyncio.sleep(43200)
+        try:
+            # Run shortly after startup
+            await asyncio.sleep(15)
+            while True:
+                try:
+                    logger.info("Executing database keep-alive query...")
+                    supabase_client = get_supabase()
+                    supabase_client.table("profiles").select("id").limit(1).execute()
+                    logger.info("Database keep-alive query completed successfully.")
+                except Exception as e:
+                    logger.error(f"Error during database keep-alive query: {e}")
+                # Wait for 12 hours (43200 seconds)
+                await asyncio.sleep(43200)
+        except asyncio.CancelledError:
+            logger.info("Database keep-alive background task cancelled.")
+            raise
 
-    asyncio.create_task(periodic_db_keepalive())
+    app.state.keepalive_task = asyncio.create_task(periodic_db_keepalive())
 
 
 @app.on_event("shutdown")
 async def shutdown_auth_client():
+    import asyncio
     from dependencies import close_auth_http_client
+
+    keepalive_task = getattr(app.state, "keepalive_task", None)
+    if keepalive_task is not None and not keepalive_task.done():
+        keepalive_task.cancel()
+        try:
+            await keepalive_task
+        except asyncio.CancelledError:
+            pass
+    app.state.keepalive_task = None
 
     await close_auth_http_client()
 

@@ -22,6 +22,11 @@ class TelemetryService:
             "nvidia_fallback_calls": 0,
             "nvidia_total_latency_ms": 0,
             "nvidia_estimated_tokens": 0,
+            "nvidia_stream_total_calls": 0,
+            "nvidia_stream_success_calls": 0,
+            "nvidia_stream_fallback_calls": 0,
+            "nvidia_stream_total_latency_ms": 0,
+            "nvidia_stream_estimated_tokens": 0,
             "groq_total_calls": 0,
             "groq_success_calls": 0,
             "groq_fallback_calls": 0,
@@ -35,7 +40,16 @@ class TelemetryService:
         Record a provider API call.
         """
         prefix = f"{provider}_"
-        self.metrics[f"{prefix}total_calls"] += 1
+        total_key = f"{prefix}total_calls"
+        if total_key not in self.metrics:
+            logger.warning("TelemetryService received unknown provider '%s'; initializing counters.", provider)
+            self.metrics.setdefault(total_key, 0)
+            self.metrics.setdefault(f"{prefix}success_calls", 0)
+            self.metrics.setdefault(f"{prefix}fallback_calls", 0)
+            self.metrics.setdefault(f"{prefix}total_latency_ms", 0)
+            self.metrics.setdefault(f"{prefix}estimated_tokens", 0)
+
+        self.metrics[total_key] += 1
         if success:
             self.metrics[f"{prefix}success_calls"] += 1
         else:
