@@ -1,10 +1,12 @@
 "use client";
 
+import { useEffect } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import TextAlign from "@tiptap/extension-text-align";
 import Link from "@tiptap/extension-link";
+import { sanitize, buildSafeLinkAttrs } from "@/lib/sanitize";
 import {
   Bold,
   Italic,
@@ -47,7 +49,12 @@ const MenuBar = ({
       return;
     }
 
-    editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+    const safeAttrs = buildSafeLinkAttrs(url);
+    if (!safeAttrs) {
+      return;
+    }
+
+    editor.chain().focus().extendMarkRange("link").setLink(safeAttrs).run();
   };
 
   const activeClass = "bg-[#7C9ADD]/10 text-[#7C9ADD] shadow-sm";
@@ -210,6 +217,12 @@ export function ResumeEditor({
   initialData,
   onSave,
 }: ResumeEditorProps) {
+  const resolvedInitialHtml = content
+    ? sanitize(content)
+    : typeof initialData === "string" && initialData.trim().length > 0
+      ? sanitize(initialData)
+      : "<p>Resume content...</p>";
+
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -223,14 +236,11 @@ export function ResumeEditor({
         HTMLAttributes: {
           class: "underline cursor-pointer font-bold",
           style: "color: #7C9ADD",
+          rel: "noopener noreferrer",
         },
       }),
     ],
-    content:
-      content ||
-      (typeof initialData === "string"
-        ? initialData
-        : "<p>Resume content...</p>"),
+    content: resolvedInitialHtml,
     onUpdate: ({ editor }) => {
       const html = editor.getHTML();
       onChange?.(html);
@@ -243,6 +253,14 @@ export function ResumeEditor({
       },
     },
   });
+
+  useEffect(() => {
+    if (!editor || !content) return;
+    const clean = sanitize(content);
+    if (editor.getHTML() !== clean) {
+      editor.commands.setContent(clean);
+    }
+  }, [editor, content]);
 
   return (
     <div className="flex flex-col h-full bg-white/40 border border-white/60 rounded-[32px] shadow-glass backdrop-blur-sm overflow-hidden">

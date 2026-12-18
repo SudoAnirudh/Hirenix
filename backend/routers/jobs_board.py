@@ -71,7 +71,10 @@ async def trigger_jobs_sync(
     credentials: Optional[HTTPAuthorizationCredentials] = Security(security),
     db=Depends(get_supabase_admin)
 ):
-    expected_token = os.environ.get("JOBS_SYNC_TOKEN") or settings.jwt_secret
+    expected_token = settings.jobs_sync_token or os.environ.get("JOBS_SYNC_TOKEN")
+    if not expected_token:
+        logger.error("JOBS_SYNC_TOKEN is not configured; refusing job sync request.")
+        raise HTTPException(status_code=503, detail="Job sync service is not configured.")
     if not credentials or not secrets.compare_digest(credentials.credentials, expected_token):
         raise HTTPException(status_code=401, detail="Unauthorized.")
     try:

@@ -2,6 +2,7 @@ from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
 from models.linkedin import LinkedInAnalysisResponse
 from services.linkedin_analyzer import analyze_linkedin_profile
 from dependencies import get_current_user, get_supabase_admin
+from utils.file_validation import MAX_PDF_SIZE_BYTES, read_bounded_upload, validate_pdf_bytes
 import logging
 import asyncio
 
@@ -40,11 +41,14 @@ async def analyze_linkedin(
     """
     Analyzes a LinkedIn profile PDF export and persists results.
     """
-    if file.content_type != "application/pdf":
+    if not file.filename or not file.filename.lower().endswith(".pdf"):
+        await file.close()
         raise HTTPException(status_code=400, detail="Only PDF files are supported.")
 
+    content = await read_bounded_upload(file, MAX_PDF_SIZE_BYTES)
+    validate_pdf_bytes(content, file.filename)
+
     try:
-        content = await file.read()
         analysis = await analyze_linkedin_profile(content)
         
         if not analysis:
@@ -89,6 +93,8 @@ async def analyze_linkedin(
             
         return analysis
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Router error in LinkedIn analysis: {str(e)}")
         raise HTTPException(status_code=500, detail="An error occurred during LinkedIn analysis.")

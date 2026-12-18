@@ -59,6 +59,7 @@ class Settings(BaseSettings):
     # Twitter Job Aggregator
     twitter_handles: str = "DevByLakshya"
     twitter_rss_override: Optional[str] = None
+    jobs_sync_token: Optional[str] = None
 
     class Config:
         env_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")

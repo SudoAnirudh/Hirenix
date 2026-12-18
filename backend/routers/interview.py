@@ -11,6 +11,7 @@ from services.interview_engine import (
     generate_next_question
 )
 from services.audio_transcriber import transcribe_audio_with_groq
+from utils.file_validation import MAX_AUDIO_SIZE_BYTES, read_bounded_upload, validate_audio_upload
 from models.interview import (
     StartInterviewRequest,
     StartInterviewResponse,
@@ -384,12 +385,18 @@ async def transcribe(
     user: dict = Depends(get_current_user),
 ):
     """Transcribe recorded candidate speech using Groq's high-speed Whisper service."""
+    file_bytes = await read_bounded_upload(file, MAX_AUDIO_SIZE_BYTES)
+    mime_type = validate_audio_upload(file_bytes, file.filename)
+
     try:
-        file_bytes = await file.read()
-        text = await transcribe_audio_with_groq(file_bytes, file.filename)
+        text = await transcribe_audio_with_groq(
+            file_bytes, file.filename or "audio.wav", mime_type=mime_type
+        )
         return {"text": text}
+    except HTTPException:
+        raise
     except Exception as e:
-        logger.error(f"Transcription route failure: {e}")
+        logger.error("Transcription route failure: %s", type(e).__name__)
         raise HTTPException(status_code=500, detail="An error occurred during transcription.")
 
 

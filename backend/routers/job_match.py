@@ -19,6 +19,14 @@ from models.analysis import (
 )
 from services.outreach_service import generate_outreach_drafts
 from utils.pdf_extractor import extract_pdf_text
+from utils.file_validation import (
+    MAX_JD_FILE_SIZE_BYTES,
+    MAX_PDF_SIZE_BYTES,
+    read_bounded_upload,
+    validate_jd_file,
+    validate_jd_filename,
+    validate_pdf_bytes,
+)
 
 router = APIRouter()
 
@@ -96,11 +104,16 @@ async def match_job_upload(
     db=Depends(get_supabase_admin),
 ):
     """Compare an uploaded resume (PDF) against job description (text or file) and return match results."""
-    # 1. Parse Resume
-    resume_content = await resume_file.read()
-    if not resume_file.filename.lower().endswith(".pdf"):
+    # 1. Validate and Parse Resume
+    if not resume_file.filename or not resume_file.filename.lower().endswith(".pdf"):
+        await resume_file.close()
+        if jd_file:
+            await jd_file.close()
         raise HTTPException(status_code=400, detail="Resume must be a PDF.")
-    
+
+    resume_content = await read_bounded_upload(resume_file, MAX_PDF_SIZE_BYTES)
+    validate_pdf_bytes(resume_content, resume_file.filename)
+
     _, resume_text = parse_resume(resume_content)
     if not resume_text.strip():
         raise HTTPException(status_code=400, detail="Could not extract text from resume.")
@@ -108,11 +121,16 @@ async def match_job_upload(
     # 2. Extract JD Text
     final_jd_text = jd_text or ""
     if jd_file:
-         jd_content = await jd_file.read()
-         if jd_file.filename.lower().endswith(".pdf"):
-             final_jd_text = extract_pdf_text(jd_content)
-         else:
-             final_jd_text = jd_content.decode("utf-8", errors="ignore")
+        try:
+            jd_ext = validate_jd_filename(jd_file.filename)
+        except HTTPException:
+            await jd_file.close()
+            raise
+        jd_content = await read_bounded_upload(jd_file, MAX_JD_FILE_SIZE_BYTES)
+        kind, decoded_text = validate_jd_file(jd_content, jd_ext, jd_file.filename)
+        final_jd_text = (
+            extract_pdf_text(jd_content) if kind == "pdf" else decoded_text
+        )
     
     if not final_jd_text.strip():
         raise HTTPException(status_code=400, detail="Job description text or file is required.")

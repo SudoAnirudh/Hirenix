@@ -4,7 +4,9 @@ from config import settings
 
 logger = logging.getLogger("hirenix.audio")
 
-async def transcribe_audio_with_groq(file_bytes: bytes, filename: str) -> str:
+async def transcribe_audio_with_groq(
+    file_bytes: bytes, filename: str, mime_type: str = "audio/wav"
+) -> str:
     """
     Transcribes audio bytes using Groq's whisper-large-v3 model.
     """
@@ -19,7 +21,7 @@ async def transcribe_audio_with_groq(file_bytes: bytes, filename: str) -> str:
     
     # Send as multipart/form-data
     files = {
-        "file": (filename, file_bytes, "audio/wav"),
+        "file": (filename, file_bytes, mime_type),
     }
     data = {
         "model": "whisper-large-v3",
