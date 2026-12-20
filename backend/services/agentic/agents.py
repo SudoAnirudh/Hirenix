@@ -61,6 +61,11 @@ def get_agent_llm(temperature: float = 0.2):
     raise ValueError("No LLM API keys configured! Please set GOOGLE_API_KEY, GROQ_API_KEY, or OPENAI_API_KEY.")
 
 
+def _is_async_tool(tool_obj: Any) -> bool:
+    """Detect async LangChain StructuredTool instances (langchain-core 0.3.x)."""
+    return getattr(tool_obj, "coroutine", None) is not None
+
+
 async def run_agent_with_tools(
     state: AgentState,
     llm: Any,
@@ -106,13 +111,13 @@ async def run_agent_with_tools(
                 res_str = f"Error: Tool '{t_name}' not found."
             else:
                 try:
-                    if tool_obj.is_coroutine:
+                    if _is_async_tool(tool_obj):
                         res_str = await tool_obj.ainvoke(t_args)
                     else:
                         res_str = tool_obj.invoke(t_args)
                 except Exception as e:
                     logger.error(f"Error in tool execution {t_name}: {e}")
-                    res_str = f"Error executing tool: {str(e)}"
+                    res_str = "Error: Tool execution failed."
             
             # Format and append Tool Message
             tool_msg = ToolMessage(content=str(res_str), tool_call_id=t_id, name=t_name)

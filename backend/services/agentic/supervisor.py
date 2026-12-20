@@ -82,6 +82,15 @@ def route_next(state: AgentState) -> str:
     return next_agent
 
 
+def route_after_job_agent(state: AgentState) -> str:
+    """Pause at END when JobAgent created a pending HITL approval; otherwise return to supervisor."""
+    if state.get("pending_approval_id") and state.get("approval_status") == "pending":
+        return END
+    if not state.get("next_agent"):
+        return END
+    return "supervisor"
+
+
 # ─── Graph Construction ────────────────────────────────────────────────────────
 
 workflow = StateGraph(AgentState)
@@ -110,9 +119,16 @@ workflow.add_conditional_edges(
     }
 )
 
-# Loop specialized agents back to the supervisor
+# Loop specialized agents back to the supervisor (JobAgent pauses on pending HITL approval)
 workflow.add_edge("ResumeAgent", "supervisor")
-workflow.add_edge("JobAgent", "supervisor")
+workflow.add_conditional_edges(
+    "JobAgent",
+    route_after_job_agent,
+    {
+        "supervisor": "supervisor",
+        END: END,
+    },
+)
 workflow.add_edge("GitHubAgent", "supervisor")
 workflow.add_edge("RoadmapAgent", "supervisor")
 workflow.add_edge("InterviewAgent", "supervisor")

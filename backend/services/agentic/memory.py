@@ -306,14 +306,14 @@ async def load_user_context(supabase_client: Client, user_id: str) -> Dict[str, 
 
         # 2. Fetch Latest GitHub Analysis
         github_res = supabase_client.table("github_analyses") \
-            .select("production_index") \
+            .select("gpi_score") \
             .eq("user_id", user_id) \
             .order("created_at", desc=True) \
             .limit(1) \
             .execute()
 
         if github_res.data:
-            context["github_gpi"] = float(github_res.data[0]["production_index"]) if github_res.data[0].get("production_index") is not None else None
+            context["github_gpi"] = float(github_res.data[0]["gpi_score"]) if github_res.data[0].get("gpi_score") is not None else None
 
         # 3. Fetch Latest Roadmap
         roadmap_res = supabase_client.table("roadmaps") \
@@ -329,14 +329,14 @@ async def load_user_context(supabase_client: Client, user_id: str) -> Dict[str, 
 
         # 4. Fetch Latest Job Match Job Description
         job_res = supabase_client.table("job_matches") \
-            .select("job_description") \
+            .select("jd_text") \
             .eq("user_id", user_id) \
             .order("created_at", desc=True) \
             .limit(1) \
             .execute()
 
         if job_res.data:
-            context["job_description"] = job_res.data[0].get("job_description")
+            context["job_description"] = job_res.data[0].get("jd_text")
 
     except Exception as e:
         logger.warning(f"Failed to load user profile memory for user {user_id}: {e}")

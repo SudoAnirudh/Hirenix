@@ -15,21 +15,27 @@ from services.telemetry_service import TelemetryService
 
 
 def _load_main_module():
-    """Import main.py without triggering the pre-existing Python 3.12.13 pydantic.v1/langsmith import bug in routers.agent.
+    """Import an isolated main.py module without polluting shared sys.modules state.
 
-    Only 'routers.agent' is temporarily stubbed and restored so unrelated modules
-    imported transitively by main.py stay cached in sys.modules (avoiding duplicate
-    module instances that break unittest.mock.patch targets in sibling test suites).
+    - If 'main' is already cached in sys.modules, it is returned untouched so any
+      real routers.agent mount on a shared main.app is preserved.
+    - If 'main' is not yet loaded, 'routers.agent' is temporarily stubbed only
+      during import to bypass the pre-existing Python 3.12.13 pydantic.v1/langsmith
+      import bug, and BOTH sys.modules['routers.agent'] and sys.modules['main']
+      are restored/removed in finally so no fake router remains cached on a shared
+      sys.modules['main'].app.
     """
+    if "main" in sys.modules:
+        return sys.modules["main"]
+
     fake_agent = SimpleNamespace(router=APIRouter())
     had_agent = "routers.agent" in sys.modules
     prev_agent = sys.modules.get("routers.agent")
     sys.modules["routers.agent"] = fake_agent
     try:
-        if "main" in sys.modules:
-            return importlib.reload(sys.modules["main"])
         return importlib.import_module("main")
     finally:
+        sys.modules.pop("main", None)
         if had_agent:
             sys.modules["routers.agent"] = prev_agent
         else:
@@ -259,6 +265,49 @@ class TestBC014KeepaliveLifecycle(unittest.IsolatedAsyncioTestCase):
             except asyncio.CancelledError:
                 pass
         main.app.state.keepalive_task = None
+
+    async def test_load_main_module_restores_routers_agent_and_does_not_cache_stub_main(self):
+        sentinel = object()
+        had_agent = "routers.agent" in sys.modules
+        prev_agent = sys.modules.get("routers.agent")
+        had_main = "main" in sys.modules
+        prev_main = sys.modules.get("main")
+        sys.modules["routers.agent"] = sentinel
+        sys.modules.pop("main", None)
+        try:
+            loaded = _load_main_module()
+            self.assertIsNotNone(loaded)
+            self.assertIs(sys.modules.get("routers.agent"), sentinel)
+            # The stubbed main module (carrying fake_agent.router) must NOT remain cached globally
+            self.assertNotIn("main", sys.modules)
+            agent_paths = {
+                r.path for r in loaded.app.routes if getattr(r, "path", "").startswith("/agent")
+            }
+            if hasattr(sys.modules.get("routers"), "agent"):
+                # When real routers.agent was already bound on the routers package (e.g. by Batch 3),
+                # Python's `from routers import agent` resolves the real router on main.app.
+                self.assertEqual(
+                    agent_paths,
+                    {"/agent/chat", "/agent/approve", "/agent/history", "/agent/approvals"},
+                )
+            else:
+                self.assertEqual(agent_paths, set())
+
+            # A pre-existing shared 'main' module is returned untouched
+            fake_existing_main = SimpleNamespace(app=SimpleNamespace(routes=["real-route"]))
+            sys.modules["main"] = fake_existing_main
+            self.assertIs(_load_main_module(), fake_existing_main)
+            self.assertEqual(fake_existing_main.app.routes, ["real-route"])
+            self.assertIs(sys.modules.get("routers.agent"), sentinel)
+        finally:
+            if had_agent:
+                sys.modules["routers.agent"] = prev_agent
+            else:
+                sys.modules.pop("routers.agent", None)
+            if had_main:
+                sys.modules["main"] = prev_main
+            else:
+                sys.modules.pop("main", None)
 
     async def test_startup_creates_single_task_and_shutdown_cancels_cleanly(self):
         main.app.state.keepalive_task = None

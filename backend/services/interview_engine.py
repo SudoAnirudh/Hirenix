@@ -638,8 +638,8 @@ async def evaluate_answer(
 ) -> AnswerFeedback:
     """Evaluate an interview answer and return structured coaching feedback."""
     
-    # Try LLM evaluation first if configured
-    if settings.nvidia_api_key:
+    # Try LLM evaluation first if Groq or NVIDIA is configured (Groq primary, NVIDIA fallback)
+    if settings.groq_api_key or settings.nvidia_api_key:
         llm_feedback = await _evaluate_with_llm(question, answer, category, expected_topics)
         if llm_feedback:
             return AnswerFeedback(

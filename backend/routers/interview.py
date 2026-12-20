@@ -3,6 +3,7 @@ import asyncio
 import logging
 from typing import Dict, List
 from fastapi import APIRouter, Depends, HTTPException, File, UploadFile
+from fastapi.responses import StreamingResponse
 from dependencies import get_current_user, get_supabase_admin
 from services.interview_engine import (
     generate_questions,
@@ -35,15 +36,11 @@ def _cache_questions(session_id: str, questions) -> None:
 
 
 def _get_session_questions(session_data: dict | None, session_id: str) -> List[dict]:
-    if session_data:
-        raw_questions = session_data.get("questions")
-        if isinstance(raw_questions, str) and raw_questions:
-            try:
-                return json.loads(raw_questions)
-            except json.JSONDecodeError:
-                pass
-        if isinstance(raw_questions, list):
-            return raw_questions
+    """Return cached questions for a session.
+
+    NOTE: QUESTION_CACHE is process-local memory. Generated questions are lost
+    on server restart and are not shared across multiple backend workers.
+    """
     return QUESTION_CACHE.get(session_id, [])
 
 
@@ -104,7 +101,6 @@ async def start_interview(
     )
 
     session_id = str(uuid.uuid4())
-    serialized_questions = [q.model_dump() for q in questions]
     _cache_questions(session_id, questions)
     try:
         db.table("interview_sessions").insert({
@@ -114,27 +110,12 @@ async def start_interview(
             "target_role": payload.target_role,
             "overall_score": 0.0,
         }).execute()
-    except Exception as minimal_insert_err:
-        try:
-            db.table("interview_sessions").insert({
-                "id": session_id,
-                "user_id": user["user_id"],
-                "resume_id": actual_resume_id,
-                "target_role": payload.target_role,
-                "questions": json.dumps(serialized_questions),
-                "answers": json.dumps([]),
-                "feedback": json.dumps([]),
-                "overall_score": 0.0,
-            }).execute()
-        except Exception as legacy_insert_err:
-            logger.error(
-                "⚠️  interview_sessions insert failed "
-                f"(minimal={minimal_insert_err}, legacy={legacy_insert_err})"
-            )
-            raise HTTPException(
-                status_code=500,
-                detail="Could not create interview session.",
-            )
+    except Exception as insert_err:
+        logger.error(f"interview_sessions insert failed: {insert_err}")
+        raise HTTPException(
+            status_code=500,
+            detail="Could not create interview session.",
+        )
 
     return StartInterviewResponse(
         session_id=session_id,
@@ -210,23 +191,11 @@ async def submit_answer(
                 "overall_score": avg_score,
             }).eq("id", payload.session_id).eq("user_id", user["user_id"]).execute()
     except Exception as structured_db_err:
-        try:
-            existing_answers = json.loads(session_data.get("answers", "[]") or "[]")
-            existing_feedback = json.loads(session_data.get("feedback", "[]") or "[]")
-            existing_answers.append({"question_id": payload.question_id, "answer": payload.answer})
-            existing_feedback.append(feedback.model_dump())
-            avg_score = sum(f["score"] for f in existing_feedback) / len(existing_feedback) * 10
-
-            db.table("interview_sessions").update({
-                "answers": json.dumps(existing_answers),
-                "feedback": json.dumps(existing_feedback),
-                "overall_score": avg_score,
-            }).eq("id", payload.session_id).eq("user_id", user["user_id"]).execute()
-        except Exception as legacy_db_err:
-            print(
-                "⚠️  interview answer persistence failed "
-                f"(structured={structured_db_err}, legacy={legacy_db_err})"
-            )
+        logger.error(f"interview answer persistence failed: {structured_db_err}")
+        raise HTTPException(
+            status_code=500,
+            detail="Could not save interview answer.",
+        )
 
     return feedback
 
@@ -289,11 +258,10 @@ async def evaluate_session(
     overall_strengths = list({s for f in feedback_items for s in (f.strengths or [])})[:6]
     overall_improvements = list({s for f in feedback_items for s in (f.improvements or [])})[:6]
 
-    # Best-effort persistence (won't fail request if schema differs)
+    # Best-effort persistence of overall_score (session-level feedback column is not in current schema)
     try:
         db.table("interview_sessions").update(
             {
-                "feedback": json.dumps([f.model_dump() for f in feedback_items]),
                 "overall_score": overall_score,
             }
         ).eq("id", payload.session_id).eq("user_id", user["user_id"]).execute()
@@ -354,29 +322,12 @@ async def submit_answer_stream(
 async def save_proctor_report(
     payload: SaveProctorReportRequest,
     user: dict = Depends(get_current_user),
-    db=Depends(get_supabase_admin),
 ):
-    """Save the proctoring report for a specific interview session."""
-    session_rows = (
-        db.table("interview_sessions")
-        .select("id")
-        .eq("id", payload.session_id)
-        .eq("user_id", user["user_id"])
-        .limit(1)
-        .execute()
+    """Proctor report persistence is not yet implemented in the current schema."""
+    raise HTTPException(
+        status_code=501,
+        detail="Proctor report persistence is not implemented yet.",
     )
-    if not (session_rows.data or []):
-        raise HTTPException(status_code=404, detail="Interview session not found.")
-
-    try:
-        db.table("interview_sessions").update({
-            "proctor_report": payload.report.model_dump_json()
-        }).eq("id", payload.session_id).eq("user_id", user["user_id"]).execute()
-    except Exception as db_err:
-        logger.error(f"⚠️ interview_sessions update (proctor_report) failed: {db_err}")
-        raise HTTPException(status_code=500, detail="Could not save proctor report.")
-    
-    return {"status": "success"}
 
 
 @router.post("/transcribe")
@@ -484,12 +435,5 @@ async def next_question(
 
     existing_questions.append(new_question.model_dump())
     _cache_questions(payload.session_id, [InterviewQuestion(**q) for q in existing_questions])
-
-    try:
-        db.table("interview_sessions").update({
-            "questions": json.dumps(existing_questions)
-        }).eq("id", payload.session_id).eq("user_id", user["user_id"]).execute()
-    except Exception as db_err:
-        logger.error(f"⚠️ interview_sessions update (questions) failed: {db_err}")
 
     return new_question

@@ -79,7 +79,7 @@ async def ats_score_tool(resume_text: str) -> str:
     logger.info("Tool invocation: ats_score_tool")
     try:
         sections = parse_text_to_sections(resume_text)
-        score, breakdown, feedback = await compute_ats_score(sections, resume_text)
+        score, breakdown, feedback, *_ = await compute_ats_score(sections, resume_text)
         import json
         return json.dumps({
             "score": score,
@@ -88,7 +88,7 @@ async def ats_score_tool(resume_text: str) -> str:
         })
     except Exception as e:
         logger.error(f"Error in ats_score_tool: {e}")
-        return f"Error computing ATS score: {str(e)}"
+        return "Error: Failed to compute ATS score."
 
 
 @tool
@@ -116,7 +116,7 @@ async def job_match_tool(resume_text: str, jd_text: str, target_role: Optional[s
         return res.model_dump_json()
     except Exception as e:
         logger.error(f"Error in job_match_tool: {e}")
-        return f"Error executing job matching: {str(e)}"
+        return "Error: Job matching failed."
 
 
 @tool
@@ -134,7 +134,7 @@ async def github_analyze_tool(username: str) -> str:
         return res.model_dump_json()
     except Exception as e:
         logger.error(f"Error in github_analyze_tool: {e}")
-        return f"Error performing GitHub analysis: {str(e)}"
+        return "Error: GitHub analysis failed."
 
 
 @tool
@@ -173,7 +173,7 @@ async def roadmap_generation_tool(resume_text: str, github_username: str, target
         return res.model_dump_json()
     except Exception as e:
         logger.error(f"Error in roadmap_generation_tool: {e}")
-        return f"Error generating roadmap: {str(e)}"
+        return "Error: Roadmap generation failed."
 
 
 @tool
@@ -201,7 +201,7 @@ async def interview_evaluation_tool(question_id: str, question: str, answer: str
         return res.model_dump_json()
     except Exception as e:
         logger.error(f"Error in interview_evaluation_tool: {e}")
-        return f"Error evaluating interview answer: {str(e)}"
+        return "Error: Interview evaluation failed."
 
 
 @tool
@@ -241,7 +241,7 @@ async def interview_question_tool(resume_context: str, target_role: str, difficu
         return json.dumps({"error": "No questions generated"})
     except Exception as e:
         logger.error(f"Error in interview_question_tool: {e}")
-        return f"Error generating question: {str(e)}"
+        return "Error: Question generation failed."
 
 
 @tool
@@ -269,4 +269,4 @@ async def outreach_draft_tool(user_id: str, match_id: str, tone: str = "Formal")
         return '{"error": "Failed to generate outreach drafts"}'
     except Exception as e:
         logger.error(f"Error in outreach_draft_tool: {e}")
-        return f"Error generating outreach draft: {str(e)}"
+        return "Error: Outreach draft generation failed."
